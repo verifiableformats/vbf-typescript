@@ -28,6 +28,8 @@ test("the content panel runs in the browser and keeps its records on the device"
   await page.getByRole("button", { name: "Open the panel" }).click();
   await expect(page.getByText("Being made")).toBeVisible();
   await expect(page.getByText("Writing · 1")).toBeVisible();
+  // A linked channel shows by its name.
+  await expect(page.getByText("Instagram · Ana")).toBeVisible();
 
   // A new post, through the form and its checks.
   await page.getByRole("button", { name: "New post" }).click();
