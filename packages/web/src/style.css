@@ -24,3 +24,15 @@ main {
   background: #222;
   color: #fff;
 }
+/* A borderless button reads like a link: its words start where the text around it starts. */
+.a2ui-button-borderless {
+  text-align: start;
+}
+/* Children that share a row by weight share its width, whatever their content. */
+a2ui-basic-row > a2ui-basic-column {
+  min-width: 0;
+}
+/* A row whose children do not fit goes on to the next line rather than out of its box. */
+a2ui-basic-row {
+  flex-wrap: wrap;
+}
