@@ -1,0 +1,26 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+body {
+  margin: 0;
+}
+main {
+  box-sizing: border-box;
+  margin: 0 auto;
+  max-width: 1100px;
+  padding: 16px;
+}
+.open {
+  max-width: 560px;
+}
+.says {
+  position: fixed;
+  inset: auto 16px 16px 16px;
+  margin: 0 auto;
+  max-width: 560px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: #222;
+  color: #fff;
+}

@@ -1,0 +1,16 @@
+{
+  "name": "vbf-typescript",
+  "private": true,
+  "description": "Run files in the Verifiable Build Format in TypeScript: the web runtime and what comes after it.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "wasm": "sh scripts/build-wasm.sh",
+    "build": "npm run build --workspaces",
+    "test": "npm test --workspaces",
+    "e2e": "npm run e2e --workspaces",
+    "check": "npm run check --workspaces"
+  }
+}
