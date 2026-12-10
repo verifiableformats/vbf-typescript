@@ -1,0 +1,45 @@
+# vbf for TypeScript
+
+Run files in the [Verifiable Build Format](https://verifiableformats.org/vbf) (VBF) on the web.
+
+A VBF file describes an app, such as a content panel with a board, a calendar and a form, from parts of known kinds.
+The web runtime runs it in any browser: it draws its screens as [A2UI](https://a2ui.org) 1.0 with the React renderer,
+runs the actions people press, and keeps the records on the device. It installs as an app (a PWA) and works offline.
+Nothing is generated: the same file runs here, in native apps and inside assistants.
+
+| Package                        | What it is                                             |
+| ------------------------------ | ------------------------------------------------------ |
+| [`packages/web`](packages/web) | The web runtime: a page that opens a file and runs it. |
+
+The rules of a file are run by the session of [vbf-rust](https://github.com/verifiableformats/vbf-rust), built to
+WebAssembly, so every runtime reads a file the same way. `vbf-rust.json` names the commit it is built from.
+
+## Run a file
+
+```sh
+npm install
+npm run wasm               # builds the runtime from vbf-rust: needs Rust, the wasm32-unknown-unknown target and wasm-bindgen
+npm run dev --workspace packages/web
+```
+
+Open the page with `?file=<address of a .vbf.json>`, or pick a file on it. The person on the device holds the first
+role of the file that needs a login, since the file is theirs; the records it saves stay in the browser, in IndexedDB.
+
+## Development
+
+```sh
+npm run check   # types
+npm test        # the runtime and the records kept on the device
+npm run e2e     # the content panel, end to end in Chromium
+npm run build
+```
+
+The tests read the example files of the vbf-rust checkout the runtime is built from. Set `VBF_RUST` to a local
+checkout of vbf-rust to build and test from it, and `CHROMIUM_PATH` to use a Chromium already on the machine.
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org) and are signed off under the
+[Developer Certificate of Origin](https://developercertificate.org) (`git commit -s`).
+
+## License
+
+[Apache License 2.0](LICENSE).
