@@ -1,0 +1,39 @@
+{
+  "name": "@verifiableformats/vbf-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Run a file in the Verifiable Build Format as a web app: in any browser, installable, with its records kept on the device.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/verifiableformats/vbf-typescript",
+    "directory": "packages/web"
+  },
+  "homepage": "https://verifiableformats.org/vbf",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@a2ui/markdown-it": "0.2.5",
+    "@a2ui/react": "0.17.0",
+    "@a2ui/web_core": "0.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
