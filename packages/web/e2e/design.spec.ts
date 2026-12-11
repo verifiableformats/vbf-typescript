@@ -77,8 +77,19 @@ test("a hidden part leaves no hole: the parts around it sit one gap apart", asyn
     name: "Gaps",
     uses: ["app@0.1.0"],
     parts: [
-      { id: "home", kind: "app:Screen", title: "Gaps", start: true, children: ["row"] },
-      { id: "row", kind: "app:Row", children: ["a", "b", "c"], style: { gap: 20, justifyContent: "flex-start" } },
+      {
+        id: "home",
+        kind: "app:Screen",
+        title: "Gaps",
+        start: true,
+        children: ["row"],
+      },
+      {
+        id: "row",
+        kind: "app:Row",
+        children: ["a", "b", "c"],
+        style: { gap: 20, justifyContent: "flex-start" },
+      },
       { id: "a", kind: "app:Text", text: "Left" },
       { id: "b", kind: "app:Text", text: "Hidden", visible: { expr: "false" } },
       { id: "c", kind: "app:Text", text: "Right" },
@@ -86,11 +97,59 @@ test("a hidden part leaves no hole: the parts around it sit one gap apart", asyn
   };
   await page.route(
     (url) => url.pathname === "/files/gaps.vbf.json",
-    (route) => route.fulfill({ body: JSON.stringify(file), contentType: "application/json" }),
+    (route) =>
+      route.fulfill({
+        body: JSON.stringify(file),
+        contentType: "application/json",
+      }),
   );
   await page.goto("/?file=/files/gaps.vbf.json");
   const left = await page.getByText("Left", { exact: true }).boundingBox();
   const right = await page.getByText("Right", { exact: true }).boundingBox();
   expect(left && right).toBeTruthy();
   expect(Math.round(right!.x - (left!.x + left!.width))).toBe(20);
+});
+
+test("a list draws a card for each record, filtered, sorted, side by side and empty in words", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const file = JSON.parse(readFileSync(`${examples}/app-cards.vbf.json`, "utf8"));
+  file.parts[0].children.push("picked");
+  file.parts.push({
+    id: "picked",
+    kind: "app:Text",
+    value: { expr: "'Picked ' + state.picked" },
+  });
+  await page.route(
+    (url) => url.pathname === "/files/cards.vbf.json",
+    (route) =>
+      route.fulfill({
+        body: JSON.stringify(file),
+        contentType: "application/json",
+      }),
+  );
+  await page.goto("/?file=/files/cards.vbf.json");
+
+  const risotto = page.getByText("Risotto", { exact: true });
+  const tart = page.getByText("Tart", { exact: true });
+  const soup = page.getByText("Soup", { exact: true });
+  await expect(risotto).toBeVisible();
+  const [first, second, third] = await Promise.all([risotto, tart, soup].map((name) => name.boundingBox()));
+  // Sorted by price from the largest, in a grid: the first two side by side.
+  expect(Math.round(first!.y)).toBe(Math.round(second!.y));
+  expect(first!.x).toBeLessThan(second!.x);
+  expect(third).toBeTruthy();
+
+  // Each card's button acts on its own record.
+  await page.getByRole("button", { name: "Pick" }).nth(1).click();
+  await expect(page.getByText("Picked d3", { exact: true })).toBeVisible();
+
+  const search = page.getByLabel("Search");
+  await search.fill("o");
+  await expect(tart).toHaveCount(0);
+  await expect(risotto).toBeVisible();
+  await search.fill("zzz");
+  await expect(page.getByText("No dish has that name.", { exact: true })).toBeVisible();
+  await expect(risotto).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
