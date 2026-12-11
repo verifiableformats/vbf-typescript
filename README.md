@@ -25,12 +25,18 @@ npm run dev --workspace packages/web
 Open the page with `?file=<address of a .vbf.json>`, or pick a file on it. The person on the device holds the first
 role of the file that needs a login, since the file is theirs; the records it saves stay in the browser, in IndexedDB.
 
+Each part is drawn with its CSS. The file's design (its variables, fonts, keyframes, the style of each kind and the
+named styles) is written as rules inside the element the file runs in, and each part's own declarations become a class
+on the element that draws it: the button of a button, the line of a divider, the dialog of a modal. States such as
+`:hover` and `:disabled`, and conditions such as dark mode and screen width, work as they do in CSS. Icons use the
+Material Icons font, bundled with the page.
+
 ## Development
 
 ```sh
 npm run check   # types
 npm test        # the runtime and the records kept on the device
-npm run e2e     # the content panel, end to end in Chromium
+npm run e2e     # the content panel and a styled app, end to end in Chromium
 npm run build
 ```
 

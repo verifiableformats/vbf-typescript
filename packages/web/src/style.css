@@ -5,6 +5,28 @@
 body {
   margin: 0;
 }
+/* The running file: its design styles this element, and every rule of its parts sits inside it. */
+#vbf {
+  min-height: 100dvh;
+  color: light-dark(#333, #eee);
+}
+/* Words take the color of what holds them, so the color of a design reaches every text. */
+#vbf .a2ui-text {
+  color: inherit;
+}
+/* Sliders, checkboxes and choices take the accent color of the design. */
+#vbf :where(input) {
+  accent-color: inherit;
+}
+/* A text with its own style is a box, and the words inside it take its type; its style still wins over both. */
+#vbf :where(.a2ui-text[class*="vbf-"]) {
+  display: block;
+}
+#vbf :where(.a2ui-text[class*="vbf-"]) > :where(p, h1, h2, h3, h4, h5, h6) {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
 main {
   box-sizing: border-box;
   margin: 0 auto;

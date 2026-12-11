@@ -1,0 +1,72 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+const examples = `${process.env.VBF_RUST ?? new URL("../../../.vbf-rust", import.meta.url).pathname}/examples`;
+const styled = readFileSync(`${examples}/app-styled.vbf.json`, "utf8");
+
+test.use({ serviceWorkers: "block" });
+
+/** Opens the styled example and waits for its first screen. */
+async function open(page: Page): Promise<string[]> {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  // Fonts from the web are not part of the test: a font that does not load falls back.
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: "", contentType: "text/css" }));
+  await page.route(
+    (url) => url.pathname === "/files/styled.vbf.json",
+    (route) => route.fulfill({ body: styled, contentType: "application/json" }),
+  );
+  await page.goto("/?file=/files/styled.vbf.json");
+  await expect(page.getByText("Walk for 20 minutes")).toBeVisible();
+  return errors;
+}
+
+/** A computed style of an element. */
+function css(locator: Locator, name: string): Promise<string> {
+  return locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), name);
+}
+
+test("each part is drawn with its CSS: named styles, the style of its kind and its own", async ({ page }) => {
+  const errors = await open(page);
+
+  const title = page.getByText("Today", { exact: true });
+  expect(await css(title, "font-size")).toBe("40px");
+  expect(await css(title, "font-family")).toContain("Fraunces");
+
+  const about = page.getByRole("button", { name: "About" });
+  expect(await css(about, "background-color")).toBe("rgb(11, 93, 59)");
+  expect(await css(about, "border-top-left-radius")).toBe("999px");
+  expect(await css(about, "color")).toBe("rgb(243, 239, 228)");
+  expect(await css(page.locator("#vbf input[type=range]"), "accent-color")).toBe("rgb(11, 93, 59)");
+
+  const habit = page.locator(".vbf-s-habit");
+  await expect(habit).toHaveCount(1);
+  expect(await css(habit, "border-top-left-radius")).toBe("24px");
+  // The part's own declarations come after its named style, so they win.
+  expect(await css(habit, "column-gap")).toBe("16px");
+
+  const app = page.locator("#vbf");
+  expect(await css(app, "background-color")).toBe("rgb(243, 239, 228)");
+
+  // An icon of the shared set is drawn with its font, in the colour its style gives it.
+  const icon = page.locator("i.material-icons");
+  expect(await css(icon, "font-family")).toContain("Material Icons");
+  expect(await css(icon, "color")).toBe("rgb(11, 93, 59)");
+
+  // The modal opens from its button.
+  await about.click();
+  await expect(page.getByText("Small steps, every day.")).toBeVisible();
+
+  expect(errors).toEqual([]);
+});
+
+test("the design follows the dark mode through its variables", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page);
+  const about = page.getByRole("button", { name: "About" });
+  expect(await css(about, "background-color")).toBe("rgb(95, 211, 154)");
+  expect(await css(page.locator("#vbf"), "background-color")).toBe("rgb(13, 26, 20)");
+});

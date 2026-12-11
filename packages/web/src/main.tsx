@@ -6,6 +6,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app";
 import { localPerson, startRuntime, type FileRuntime } from "./runtime";
 import { openStore, type RecordStore } from "./store";
+import { styleParts } from "./styling";
+import "material-icons/iconfont/filled.css";
 import "./style.css";
 
 interface Running {
@@ -64,6 +66,7 @@ function Root({ first }: { first?: Running }) {
 }
 
 async function boot(): Promise<void> {
+  styleParts(document);
   const address = new URLSearchParams(location.search).get("file");
   let first: Running | undefined;
   if (address) {
