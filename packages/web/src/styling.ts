@@ -139,6 +139,7 @@ export function styleParts(document: Document): () => void {
       if (design) sheets.design(design);
       // The column that only says whether a part shows takes no room of its own.
       if (element.extensions?.vbf_visible === true) element.classList.add("vbf-visible");
+      if (element.extensions?.vbf_label_hidden === true) element.classList.add("vbf-label-hidden");
       const styles = element.extensions?.vbf_style as (Style | Conditional)[] | undefined;
       if (!Array.isArray(styles) || styles.length === 0) return;
       const { classes, css, conditions } = styleClasses(styles, SCOPE, design);

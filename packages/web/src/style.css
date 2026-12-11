@@ -18,6 +18,23 @@ body {
 #vbf .vbf-visible {
   display: contents;
 }
+/* A button's words take its type, so the size and weight of a button's style reach its label. */
+#vbf button .a2ui-text,
+#vbf button .a2ui-text > :is(p, h1, h2, h3, h4, h5, h6) {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  margin: 0;
+}
+/* A label kept for assistive technology only, such as a search box's: out of view, still read aloud. */
+#vbf .vbf-label-hidden label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 /* Sliders, checkboxes and choices take the accent color of the design. */
 #vbf :where(input) {
   accent-color: inherit;

@@ -152,6 +152,10 @@ test("a list draws a card for each record, filtered, sorted, side by side and em
   await expect(card("Tart")).toHaveCSS("outline-style", "none");
 
   const search = page.getByLabel("Search");
+  // A search box: words inside, and a label kept for assistive technology only.
+  await expect(search).toHaveAttribute("placeholder", "Search the menu");
+  const label = await page.locator("label", { hasText: "Search" }).boundingBox();
+  expect(label!.width).toBeLessThanOrEqual(1);
   await search.fill("o");
   await expect(tart).toHaveCount(0);
   await expect(risotto).toBeVisible();
@@ -159,4 +163,43 @@ test("a list draws a card for each record, filtered, sorted, side by side and em
   await expect(page.getByText("No dish has that name.", { exact: true })).toBeVisible();
   await expect(risotto).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("a button's words take the size and weight of its style", async ({ page }) => {
+  const file = {
+    $schema: "vbf/0",
+    name: "Big",
+    uses: ["app@0.1.0"],
+    parts: [
+      {
+        id: "home",
+        kind: "app:Screen",
+        title: "Big",
+        hide_title: true,
+        start: true,
+        children: ["go"],
+      },
+      {
+        id: "go",
+        kind: "app:Button",
+        label: "Buy now",
+        on: { back: true },
+        style: { fontSize: 22, fontWeight: 700 },
+      },
+    ],
+  };
+  await page.route(
+    (url) => url.pathname === "/files/big.vbf.json",
+    (route) =>
+      route.fulfill({
+        body: JSON.stringify(file),
+        contentType: "application/json",
+      }),
+  );
+  await page.goto("/?file=/files/big.vbf.json");
+  const words = page.getByText("Buy now", { exact: true });
+  await expect(words).toHaveCSS("font-size", "22px");
+  await expect(words).toHaveCSS("font-weight", "700");
+  // The screen leaves its title out.
+  await expect(page.getByRole("heading", { name: "Big" })).toHaveCount(0);
 });
