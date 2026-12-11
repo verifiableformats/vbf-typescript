@@ -16,10 +16,21 @@ const web = join(dirname(fileURLToPath(import.meta.url)), "..", "packages", "web
 const target = resolve(out);
 JSON.parse(readFileSync(file, "utf8"));
 
-execFileSync("npx", ["vite", "build", "--base", "./", "--outDir", target, "--emptyOutDir", "--logLevel", "warn"], {
-  cwd: web,
-  stdio: "inherit",
-});
+// Vite builds one page of a project at a time; when another build holds the project, wait for it, up to two minutes.
+const build = ["vite", "build", "--base", "./", "--outDir", target, "--emptyOutDir", "--logLevel", "warn"];
+for (let tries = 1; ; tries += 1) {
+  try {
+    execFileSync("npx", build, { cwd: web, stdio: ["ignore", "inherit", "pipe"] });
+    break;
+  } catch (error) {
+    const said = String(error.stderr ?? "");
+    if (!said.includes("Found another Vite build process") || tries === 120) {
+      process.stderr.write(said);
+      process.exit(error.status ?? 1);
+    }
+    await new Promise((done) => setTimeout(done, 1000));
+  }
+}
 copyFileSync(file, join(target, "app.vbf.json"));
 for (const extra of ["sw.js", "manifest.webmanifest"]) rmSync(join(target, extra), { force: true });
 const index = join(target, "index.html");

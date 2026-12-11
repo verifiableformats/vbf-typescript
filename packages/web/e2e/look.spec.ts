@@ -14,11 +14,14 @@ type Report = { views: string[]; problems: Problem[] };
 const look = (file: string, ...more: string[]): { out: string; report: Report; code: number } => {
   const out = mkdtempSync(join(tmpdir(), "vbf-look-"));
   let code = 0;
+  let said = "";
   try {
     execFileSync("node", [`${root}scripts/look.mjs`, file, out, ...more], { stdio: "pipe" });
   } catch (error) {
     code = (error as { status: number }).status;
+    said = String((error as { stderr?: Buffer }).stderr ?? "");
   }
+  if (!existsSync(join(out, "report.json"))) throw new Error(`the look wrote no report (exit ${code}):\n${said}`);
   return { out, report: JSON.parse(readFileSync(join(out, "report.json"), "utf8")), code };
 };
 
