@@ -11,11 +11,11 @@ type Problem = { view: string; problem: "contrast" | "target" | "size"; text: st
 type Report = { views: string[]; problems: Problem[] };
 
 // Runs the look script on a file and reads its report; the script exits with 1 when it finds a problem.
-const look = (file: string): { out: string; report: Report; code: number } => {
+const look = (file: string, ...more: string[]): { out: string; report: Report; code: number } => {
   const out = mkdtempSync(join(tmpdir(), "vbf-look-"));
   let code = 0;
   try {
-    execFileSync("node", [`${root}scripts/look.mjs`, file, out], { stdio: "pipe" });
+    execFileSync("node", [`${root}scripts/look.mjs`, file, out, ...more], { stdio: "pipe" });
   } catch (error) {
     code = (error as { status: number }).status;
   }
@@ -59,5 +59,19 @@ test("the look names faint words, small targets and tiny words", () => {
   } finally {
     rmSync(out, { recursive: true, force: true });
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the look reads a page already built for the file", () => {
+  const page = mkdtempSync(join(tmpdir(), "vbf-look-built-"));
+  execFileSync("node", [`${root}scripts/page.mjs`, `${examples}/app-cards.vbf.json`, page], { stdio: "pipe" });
+  const { out, report, code } = look(`${examples}/app-cards.vbf.json`, "--page", page);
+  try {
+    expect(report.problems).toEqual([]);
+    expect(code).toBe(0);
+    expect(existsSync(join(page, "index.html"))).toBe(true);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+    rmSync(page, { recursive: true, force: true });
   }
 });

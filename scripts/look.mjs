@@ -2,18 +2,22 @@
 // Looks at a file the way a person would: builds its page, draws it on a phone and a desktop, in light and in dark,
 // saves a picture of each, and reports every word under 4.5 to 1 against what is behind it (3 to 1 when large), every
 // word under 12 pixels and every target under 44 by 44 pixels. It exits with 1 when it finds a problem.
-// Usage: node scripts/look.mjs path/to/app.vbf.json out/
+// Usage: node scripts/look.mjs path/to/app.vbf.json out/ [--page dir/]
+// With --page, it looks at a page already built for the file (by scripts/page.mjs) instead of building one.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { createRequire } from "node:module";
 
-const [file, out] = process.argv.slice(2);
-if (!file || !out) {
-  console.error("usage: node scripts/look.mjs <file.vbf.json> <out dir>");
+// Playwright as a script finds it: in this repository, or where the machine keeps its global packages.
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const [file, out, flag, built] = process.argv.slice(2);
+if (!file || !out || (flag !== undefined && (flag !== "--page" || !built))) {
+  console.error("usage: node scripts/look.mjs <file.vbf.json> <out dir> [--page <built page dir>]");
   process.exit(2);
 }
 const target = resolve(out);
@@ -117,11 +121,13 @@ function measure() {
   return problems.map((p) => ({ ...p, found: Math.round(p.found * 100) / 100 }));
 }
 
-const page = mkdtempSync(join(tmpdir(), "vbf-look-page-"));
+const page = built ? resolve(built) : mkdtempSync(join(tmpdir(), "vbf-look-page-"));
 let server;
 let browser;
 try {
-  execFileSync("node", [join(dirname(fileURLToPath(import.meta.url)), "page.mjs"), file, page], { stdio: "pipe" });
+  if (!built) {
+    execFileSync("node", [join(dirname(fileURLToPath(import.meta.url)), "page.mjs"), file, page], { stdio: "pipe" });
+  }
   server = createServer((request, response) => {
     const asked = decodeURIComponent(new URL(request.url ?? "/", "http://host").pathname).slice(1) || "index.html";
     try {
@@ -164,5 +170,5 @@ try {
 } finally {
   await browser?.close();
   server?.close();
-  rmSync(page, { recursive: true, force: true });
+  if (!built) rmSync(page, { recursive: true, force: true });
 }
