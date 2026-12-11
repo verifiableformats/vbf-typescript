@@ -142,6 +142,13 @@ body {
   --a2ui-icon-color: currentColor;
   --a2ui-icon-size: 1.25em;
 }
+/* A button's face follows the button's own direction, so a button set in a column puts its icon above its words, as a
+   tab of a tab bar does; the icon and the words never wrap apart. */
+#vbf button > a2ui-basic-row {
+  flex-direction: inherit;
+  flex-wrap: nowrap;
+  --a2ui-row-gap: 0.35em;
+}
 /* A label kept for assistive technology only, such as a search box's: out of view, still read aloud. */
 #vbf .vbf-label-hidden label {
   position: absolute;

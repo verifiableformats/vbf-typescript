@@ -276,6 +276,46 @@ test("a button's words take the size and weight of its style", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Big" })).toHaveCount(0);
 });
 
+test("a button set in a column puts its icon above its words, as a tab of a tab bar does", async ({ page }) => {
+  const file = {
+    $schema: "vbf/0",
+    name: "Tabs",
+    uses: ["app@0.1.0"],
+    parts: [
+      { id: "home", kind: "app:Screen", title: "Tabs", start: true, children: ["bar"] },
+      { id: "bar", kind: "app:Row", children: ["shop", "saved"] },
+      {
+        id: "shop",
+        kind: "app:Button",
+        label: "Shop",
+        icon: "home",
+        variant: "plain",
+        on: { back: true },
+        style: { flexDirection: "column", fontSize: 12 },
+      },
+      { id: "saved", kind: "app:Button", label: "Saved", icon: "favorite", variant: "plain", on: { back: true } },
+    ],
+  };
+  await page.route(
+    (url) => url.pathname === "/files/tabs.vbf.json",
+    (route) => route.fulfill({ body: JSON.stringify(file), contentType: "application/json" }),
+  );
+  await page.goto("/?file=/files/tabs.vbf.json");
+  const above = async (name: string) => {
+    const button = page.getByRole("button", { name });
+    const [icon, words] = await Promise.all([
+      button.locator(".a2ui-icon").boundingBox(),
+      button.getByText(name, { exact: true }).boundingBox(),
+    ]);
+    return (
+      icon!.y + icon!.height <= words!.y + 1 && Math.abs(icon!.x + icon!.width / 2 - (words!.x + words!.width / 2)) < 3
+    );
+  };
+  expect(await above("Shop")).toBe(true);
+  // A button with no such style keeps its icon before its words, on one line.
+  expect(await above("Saved")).toBe(false);
+});
+
 test("a file without a design looks finished, and a design retunes it through a few tokens", async ({ page }) => {
   const file = JSON.parse(readFileSync(`${examples}/app-cards.vbf.json`, "utf8"));
   const open = async (name: string, body: unknown) => {
