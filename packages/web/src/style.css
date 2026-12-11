@@ -14,6 +14,10 @@ body {
 #vbf .a2ui-text {
   color: inherit;
 }
+/* A part that may be hidden is laid out as if what holds it were not there, so hiding it leaves no hole. */
+#vbf .vbf-visible {
+  display: contents;
+}
 /* Sliders, checkboxes and choices take the accent color of the design. */
 #vbf :where(input) {
   accent-color: inherit;

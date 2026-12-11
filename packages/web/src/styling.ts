@@ -100,6 +100,8 @@ export function styleParts(document: Document): () => void {
     void Promise.resolve(element.updateComplete).then(() => {
       const design = element.surfaceExtensions?.vbf_design as Design | undefined;
       if (design) sheets.design(design);
+      // The column that only says whether a part shows takes no room of its own.
+      if (element.extensions?.vbf_visible === true) element.classList.add("vbf-visible");
       const styles = element.extensions?.vbf_style as Style[] | undefined;
       if (!Array.isArray(styles) || styles.length === 0) return;
       const { classes, css } = styleClasses(styles, SCOPE);

@@ -70,3 +70,27 @@ test("the design follows the dark mode through its variables", async ({ page }) 
   expect(await css(about, "background-color")).toBe("rgb(95, 211, 154)");
   expect(await css(page.locator("#vbf"), "background-color")).toBe("rgb(13, 26, 20)");
 });
+
+test("a hidden part leaves no hole: the parts around it sit one gap apart", async ({ page }) => {
+  const file = {
+    $schema: "vbf/0",
+    name: "Gaps",
+    uses: ["app@0.1.0"],
+    parts: [
+      { id: "home", kind: "app:Screen", title: "Gaps", start: true, children: ["row"] },
+      { id: "row", kind: "app:Row", children: ["a", "b", "c"], style: { gap: 20, justifyContent: "flex-start" } },
+      { id: "a", kind: "app:Text", text: "Left" },
+      { id: "b", kind: "app:Text", text: "Hidden", visible: { expr: "false" } },
+      { id: "c", kind: "app:Text", text: "Right" },
+    ],
+  };
+  await page.route(
+    (url) => url.pathname === "/files/gaps.vbf.json",
+    (route) => route.fulfill({ body: JSON.stringify(file), contentType: "application/json" }),
+  );
+  await page.goto("/?file=/files/gaps.vbf.json");
+  const left = await page.getByText("Left", { exact: true }).boundingBox();
+  const right = await page.getByText("Right", { exact: true }).boundingBox();
+  expect(left && right).toBeTruthy();
+  expect(Math.round(right!.x - (left!.x + left!.width))).toBe(20);
+});
