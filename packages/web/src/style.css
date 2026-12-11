@@ -137,6 +137,11 @@ body {
   text-transform: inherit;
   margin: 0;
 }
+/* A button's icon is drawn in the color of its words and sized to them, so it reads on any button. */
+#vbf button {
+  --a2ui-icon-color: currentColor;
+  --a2ui-icon-size: 1.25em;
+}
 /* A label kept for assistive technology only, such as a search box's: out of view, still read aloud. */
 #vbf .vbf-label-hidden label {
   position: absolute;

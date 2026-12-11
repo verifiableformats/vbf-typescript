@@ -196,6 +196,47 @@ test("a part shown on a condition inside a card still reads its card's record", 
   expect(errors).toEqual([]);
 });
 
+test("a button shows an icon before words it computes, or its icon alone, and prices read as money", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route(
+    (url) => url.pathname === "/files/shop.vbf.json",
+    (route) => route.fulfill({ body: readFileSync(`${examples}/app-shop.vbf.json`), contentType: "application/json" }),
+  );
+  await page.goto("/?file=/files/shop.vbf.json");
+
+  const cart = page.getByRole("button", { name: "Cart (0)" });
+  await expect(cart).toBeVisible();
+  // The icon drawn as a path sits before the words, on one line, in the color of the words.
+  const bag = cart.locator("svg path");
+  await expect(bag).toHaveAttribute("d", "M6 7h12l-1 13H7L6 7zm3 0a3 3 0 0 1 6 0");
+  const [icon, words] = await Promise.all([
+    cart.locator("svg").boundingBox(),
+    cart.getByText("Cart (0)").boundingBox(),
+  ]);
+  expect(icon!.x + icon!.width).toBeLessThanOrEqual(words!.x);
+  expect(Math.abs(icon!.y + icon!.height / 2 - (words!.y + words!.height / 2))).toBeLessThan(4);
+
+  // The icon alone, named for assistive technology.
+  const saved = page.getByRole("button", { name: "Saved" });
+  await expect(saved).toBeVisible();
+  await expect(saved.getByText("Saved")).toHaveCount(0);
+
+  await expect(page.getByText("$89.90", { exact: true })).toBeVisible();
+  // On a primary button the icon takes the button's own words color, so it reads on the accent.
+  const add = page.getByRole("button", { name: "Add" }).first();
+  const [iconColor, wordsColor] = await Promise.all([
+    add.locator(".a2ui-icon").evaluate((el) => getComputedStyle(el).color),
+    add.locator(".a2ui-text").evaluate((el) => getComputedStyle(el).color),
+  ]);
+  expect(iconColor).toBe(wordsColor);
+  await add.click();
+  await expect(page.getByRole("button", { name: "Cart (1)" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a button's words take the size and weight of its style", async ({ page }) => {
   const file = {
     $schema: "vbf/0",
