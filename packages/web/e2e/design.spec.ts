@@ -221,6 +221,12 @@ test("a file without a design looks finished, and a design retunes it through a 
   await expect(card).toHaveCSS("border-top-left-radius", "14px");
   const pick = page.getByRole("button", { name: "Pick" }).first();
   await expect(pick).toHaveCSS("background-color", "rgb(47, 84, 235)");
+  // Every pressable part and every field is at least 44 by 44 pixels, so a finger finds it.
+  for (const target of [pick, page.getByRole("textbox").first()]) {
+    const box = await target.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect(box?.width).toBeGreaterThanOrEqual(44);
+  }
 
   file.parts.push({ id: "look", kind: "app:Design", variables: { "--vbf-accent": "#c2410c", "--vbf-radius": "4px" } });
   await open("tuned", file);
