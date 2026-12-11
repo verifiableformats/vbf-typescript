@@ -31,6 +31,16 @@ on the element that draws it: the button of a button, the line of a divider, the
 `:hover` and `:disabled`, and conditions such as dark mode and screen width, work as they do in CSS. Icons use the
 Material Icons font, bundled with the page.
 
+To share one app as a page, build the runtime with the file beside it:
+
+```sh
+npm run page -- path/to/app.vbf.json out/
+```
+
+`out/` then holds plain files that open from any folder of any host, with no address to give: the page opens
+`app.vbf.json` beside it. It has no service worker and no install manifest, and where it has no IndexedDB it keeps the
+records while it is open.
+
 ## Development
 
 ```sh

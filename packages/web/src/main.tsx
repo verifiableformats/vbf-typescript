@@ -1,8 +1,10 @@
 /**
- * Opens a file in the Verifiable Build Format, from the address in `?file=` or one the person picks, and runs it.
+ * Opens a file in the Verifiable Build Format, from the address in `?file=`, the file the page was built with, or one the
+ * person picks, and runs it.
  */
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { fileAddress } from "./address";
 import { App } from "./app";
 import { localPerson, startRuntime, type FileRuntime } from "./runtime";
 import { openStore, type RecordStore } from "./store";
@@ -67,7 +69,8 @@ function Root({ first }: { first?: Running }) {
 
 async function boot(): Promise<void> {
   styleParts(document);
-  const address = new URLSearchParams(location.search).get("file");
+  const built = document.querySelector<HTMLMetaElement>('meta[name="vbf-file"]')?.content;
+  const address = fileAddress(location.search, built);
   let first: Running | undefined;
   if (address) {
     const response = await fetch(address);
@@ -78,8 +81,9 @@ async function boot(): Promise<void> {
       <Root first={first} />
     </StrictMode>,
   );
-  if (import.meta.env.PROD && "serviceWorker" in navigator) {
-    void navigator.serviceWorker.register("/sw.js");
+  // A page built for one file has no service worker; a frame may also refuse one.
+  if (import.meta.env.PROD && !built && "serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
   }
 }
 
