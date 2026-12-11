@@ -14,6 +14,7 @@
     "wasm": "sh scripts/build-wasm.sh",
     "build": "npm run build --workspaces",
     "page": "node scripts/page.mjs",
+    "look": "node scripts/look.mjs",
     "test": "npm test --workspaces",
     "e2e": "npm run e2e --workspaces",
     "check": "npm run check --workspaces"

@@ -46,6 +46,16 @@ npm run page -- path/to/app.vbf.json out/
 `app.vbf.json` beside it. It has no service worker and no install manifest, and where it has no IndexedDB it keeps the
 records while it is open.
 
+To look at an app the way a person would, before giving it:
+
+```sh
+npm run look -- path/to/app.vbf.json look/
+```
+
+`look/` then holds a picture of the app on a phone and on a desktop, in light and in dark, and `report.json`, which
+names every word under 4.5 to 1 against what is behind it (3 to 1 when large), every word under 12 pixels and every
+target under 44 by 44 pixels. The command exits with 1 when it finds one.
+
 ## Development
 
 ```sh

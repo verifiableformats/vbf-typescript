@@ -1,0 +1,63 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+
+const root = new URL("../../..", import.meta.url).pathname;
+const examples = `${process.env.VBF_RUST ?? `${root}.vbf-rust`}/examples`;
+
+type Problem = { view: string; problem: "contrast" | "target" | "size"; text: string; found: number; needs: number };
+type Report = { views: string[]; problems: Problem[] };
+
+// Runs the look script on a file and reads its report; the script exits with 1 when it finds a problem.
+const look = (file: string): { out: string; report: Report; code: number } => {
+  const out = mkdtempSync(join(tmpdir(), "vbf-look-"));
+  let code = 0;
+  try {
+    execFileSync("node", [`${root}scripts/look.mjs`, file, out], { stdio: "pipe" });
+  } catch (error) {
+    code = (error as { status: number }).status;
+  }
+  return { out, report: JSON.parse(readFileSync(join(out, "report.json"), "utf8")), code };
+};
+
+test.describe.configure({ timeout: 180_000 });
+
+test("the look of a file without a design passes, and its pictures are taken on a phone and a desktop", () => {
+  const { out, report, code } = look(`${examples}/app-cards.vbf.json`);
+  try {
+    expect(report.views).toEqual(["phone-light", "phone-dark", "desktop-light", "desktop-dark"]);
+    for (const view of report.views) expect(existsSync(join(out, `${view}.png`))).toBe(true);
+    expect(report.problems).toEqual([]);
+    expect(code).toBe(0);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test("the look names faint words, small targets and tiny words", () => {
+  const file = JSON.parse(readFileSync(`${examples}/app-cards.vbf.json`, "utf8"));
+  const part = (id: string) => file.parts.find((p: { id: string }) => p.id === id);
+  part("dish-name").style = { color: "#c8c8c8" };
+  part("dish-price").style = { fontSize: 10 };
+  part("dish-add").style = { minBlockSize: 0, minInlineSize: 0, height: 24, padding: "0 6px" };
+  const dir = mkdtempSync(join(tmpdir(), "vbf-look-file-"));
+  writeFileSync(join(dir, "app.vbf.json"), JSON.stringify(file));
+  const { out, report, code } = look(join(dir, "app.vbf.json"));
+  try {
+    const found = (problem: string, text: string) =>
+      report.problems.filter((p) => p.problem === problem && p.text === text).map((p) => p.view);
+    expect(found("contrast", "Risotto")).toEqual(["phone-light", "desktop-light"]);
+    expect(found("size", "42")).toHaveLength(4);
+    // Three cards, each with its button, in four views.
+    expect(found("target", "Pick")).toHaveLength(12);
+    const faint = report.problems.find((p) => p.problem === "contrast")!;
+    expect(faint.found).toBeLessThan(4.5);
+    expect(faint.needs).toBe(4.5);
+    expect(code).toBe(1);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
