@@ -24,17 +24,19 @@ const look = (file: string, ...more: string[]): { out: string; report: Report; c
 
 test.describe.configure({ timeout: 180_000 });
 
-test("the look of a file without a design passes, and its pictures are taken on a phone and a desktop", () => {
-  const { out, report, code } = look(`${examples}/app-cards.vbf.json`);
-  try {
-    expect(report.views).toEqual(["phone-light", "phone-dark", "desktop-light", "desktop-dark"]);
-    for (const view of report.views) expect(existsSync(join(out, `${view}.png`))).toBe(true);
-    expect(report.problems).toEqual([]);
-    expect(code).toBe(0);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
-});
+for (const example of ["app-cards", "app-parts"]) {
+  test(`the look of ${example}, without a design, passes, and its pictures are taken on a phone and a desktop`, () => {
+    const { out, report, code } = look(`${examples}/${example}.vbf.json`);
+    try {
+      expect(report.views).toEqual(["phone-light", "phone-dark", "desktop-light", "desktop-dark"]);
+      for (const view of report.views) expect(existsSync(join(out, `${view}.png`))).toBe(true);
+      expect(report.problems).toEqual([]);
+      expect(code).toBe(0);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+}
 
 test("the look names faint words, small targets and tiny words", () => {
   const file = JSON.parse(readFileSync(`${examples}/app-cards.vbf.json`, "utf8"));
@@ -73,5 +75,33 @@ test("the look reads a page already built for the file", () => {
   } finally {
     rmSync(out, { recursive: true, force: true });
     rmSync(page, { recursive: true, force: true });
+  }
+});
+
+test("a check box and its words make one target of at least 44 pixels", () => {
+  const dir = mkdtempSync(join(tmpdir(), "vbf-look-box-"));
+  const file = {
+    $schema: "vbf/0",
+    name: "Box",
+    uses: ["app@0.1.0"],
+    parts: [
+      {
+        id: "home",
+        kind: "app:Screen",
+        title: "Box",
+        start: true,
+        state: { ok: { type: "boolean" } },
+        children: ["ok"],
+      },
+      { id: "ok", kind: "app:CheckBox", label: "I agree", bind: "/ok" },
+    ],
+  };
+  writeFileSync(join(dir, "app.vbf.json"), JSON.stringify(file));
+  const { out, report } = look(join(dir, "app.vbf.json"));
+  try {
+    expect(report.problems).toEqual([]);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true });
   }
 });

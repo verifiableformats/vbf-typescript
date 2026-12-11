@@ -111,8 +111,11 @@ function measure() {
   const pressable = 'button, a[href], select, textarea, input:not([type="hidden"]), [role="button"], [role="tab"]';
   for (const element of root.querySelectorAll(pressable)) {
     if (!shown(element)) continue;
-    const box = element.getBoundingClientRect();
-    const found = Math.min(box.width, box.height);
+    // A check box or a radio button is pressed through its label too.
+    const boxes = [element, ...(element.labels ?? [])].map((node) => node.getBoundingClientRect());
+    const width = Math.max(...boxes.map((box) => box.right)) - Math.min(...boxes.map((box) => box.left));
+    const height = Math.max(...boxes.map((box) => box.bottom)) - Math.min(...boxes.map((box) => box.top));
+    const found = Math.min(width, height);
     const text = (element.innerText || element.getAttribute("aria-label") || element.getAttribute("placeholder") || "")
       .replace(/\s+/g, " ")
       .trim();

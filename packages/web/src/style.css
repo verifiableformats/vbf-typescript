@@ -62,6 +62,7 @@ body {
   min-height: 100dvh;
   background: var(--vbf-ground);
   color: var(--vbf-ink);
+  accent-color: var(--vbf-accent);
   font-family: var(--vbf-font);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -86,9 +87,16 @@ body {
   outline-offset: 0;
 }
 /* Every pressable part and every field is at least 44 by 44 pixels, so a finger finds it. */
-#vbf :where(button, input:not([type="checkbox"], [type="radio"], [type="range"]), select) {
+#vbf :where(button, input:not([type="checkbox"], [type="radio"]), select) {
   min-block-size: 44px;
   min-inline-size: 44px;
+}
+/* A check box is pressed through its words too: together they make a target of the same height. */
+#vbf :where(label:has(> input[type="checkbox"], > input[type="radio"])) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
 }
 /* Buttons press and show their focus. */
 #vbf :where(button) {

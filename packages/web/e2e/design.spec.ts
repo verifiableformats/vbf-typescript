@@ -216,6 +216,7 @@ test("a file without a design looks finished, and a design retunes it through a 
   };
   await open("plain", file);
   await expect(page.locator("#vbf")).toHaveCSS("background-color", "rgb(247, 247, 244)");
+  await expect(page.locator("#vbf")).toHaveCSS("accent-color", "rgb(47, 84, 235)");
   const card = page.locator(".a2ui-card").first();
   await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(card).toHaveCSS("border-top-left-radius", "14px");
