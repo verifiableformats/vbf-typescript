@@ -22,6 +22,7 @@ body {
   --vbf-space: 16px;
   --vbf-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --vbf-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px rgb(0 0 0 / 0.06);
+  /* `--vbf-title-font`, when a design sets it, is the font of screen titles; else they take `--vbf-font`. */
 
   --a2ui-color-background: var(--vbf-ground);
   --a2ui-color-on-background: var(--vbf-ink);
@@ -65,8 +66,9 @@ body {
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
-/* The title of a screen. */
+/* The title of a screen, in the design's title font when it has one. */
 #vbf :where(.a2ui-text h1) {
+  font-family: var(--vbf-title-font, var(--vbf-font));
   font-size: clamp(26px, 2.2vw + 14px, 34px);
   font-weight: 700;
   letter-spacing: -0.02em;

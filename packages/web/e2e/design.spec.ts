@@ -228,8 +228,15 @@ test("a file without a design looks finished, and a design retunes it through a 
     expect(box?.width).toBeGreaterThanOrEqual(44);
   }
 
-  file.parts.push({ id: "look", kind: "app:Design", variables: { "--vbf-accent": "#c2410c", "--vbf-radius": "4px" } });
+  await expect(page.getByRole("heading", { name: "Menu" })).toHaveCSS("font-family", /system-ui/);
+
+  file.parts.push({
+    id: "look",
+    kind: "app:Design",
+    variables: { "--vbf-accent": "#c2410c", "--vbf-radius": "4px", "--vbf-title-font": "Georgia, serif" },
+  });
   await open("tuned", file);
+  await expect(page.getByRole("heading", { name: "Menu" })).toHaveCSS("font-family", "Georgia, serif");
   await expect(page.getByRole("button", { name: "Pick" }).first()).toHaveCSS("background-color", "rgb(194, 65, 12)");
   await expect(page.locator(".a2ui-card").first()).toHaveCSS("border-top-left-radius", "4px");
 });

@@ -34,7 +34,7 @@ only while an expression is true, such as the outline of the chosen card, follow
 row by row in a list. Icons use the Material Icons font, bundled with the page. A file without a design still looks
 finished: a quiet default look, light and dark, built on a few tokens (`--vbf-ground`, `--vbf-surface`, `--vbf-ink`,
 `--vbf-muted`, `--vbf-line`, `--vbf-accent`, `--vbf-on-accent`, `--vbf-radius`, `--vbf-space`, `--vbf-font`,
-`--vbf-shadow`) that a design retunes with its variables.
+`--vbf-shadow`, and `--vbf-title-font` for the titles of screens) that a design retunes with its variables.
 
 To share one app as a page, build the runtime with the file beside it:
 
