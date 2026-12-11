@@ -165,6 +165,37 @@ test("a list draws a card for each record, filtered, sorted, side by side and em
   expect(errors).toEqual([]);
 });
 
+test("a part shown on a condition inside a card still reads its card's record", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const file = JSON.parse(readFileSync(`${examples}/app-cards.vbf.json`, "utf8"));
+  file.parts[0].children.push("picked");
+  file.parts.push({ id: "picked", kind: "app:Text", value: { expr: "'Picked ' + state.picked" } });
+  const card = file.parts.find((part: { id: string }) => part.id === "dish");
+  card.children = ["dish-name", "dish-price", "dish-actions"];
+  // Only dishes over 20 can be picked, and the button says which.
+  file.parts.push({
+    id: "dish-actions",
+    kind: "app:Column",
+    children: ["dish-what", "dish-add"],
+    visible: { expr: "item.price > 2000" },
+  });
+  file.parts.push({ id: "dish-what", kind: "app:Text", value: { expr: "'Pick the ' + item.name" } });
+  await page.route(
+    (url) => url.pathname === "/files/shown.vbf.json",
+    (route) => route.fulfill({ body: JSON.stringify(file), contentType: "application/json" }),
+  );
+  await page.goto("/?file=/files/shown.vbf.json");
+
+  await expect(page.getByText("Pick the Risotto", { exact: true })).toBeVisible();
+  await expect(page.getByText("Pick the Tart", { exact: true })).toBeVisible();
+  await expect(page.getByText("Pick the Soup", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pick" })).toHaveCount(2);
+  await page.getByRole("button", { name: "Pick" }).nth(1).click();
+  await expect(page.getByText("Picked d3", { exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a button's words take the size and weight of its style", async ({ page }) => {
   const file = {
     $schema: "vbf/0",
