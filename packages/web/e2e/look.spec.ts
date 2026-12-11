@@ -8,7 +8,7 @@ const root = new URL("../../..", import.meta.url).pathname;
 const examples = `${process.env.VBF_RUST ?? `${root}.vbf-rust`}/examples`;
 
 type Problem = { view: string; problem: "contrast" | "target" | "size"; text: string; found: number; needs: number };
-type Report = { views: string[]; problems: Problem[] };
+type Report = { views: string[]; pressed: string[]; titles: Record<string, string | null>; problems: Problem[] };
 
 // Runs the look script on a file and reads its report; the script exits with 1 when it finds a problem.
 const look = (file: string, ...more: string[]): { out: string; report: Report; code: number } => {
@@ -106,5 +106,41 @@ test("a check box and its words make one target of at least 44 pixels", () => {
   } finally {
     rmSync(out, { recursive: true, force: true });
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the look presses buttons first, so it looks at another screen the way a person reaches it", () => {
+  const shop = `${examples}/app-shop.vbf.json`;
+  const first = look(shop);
+  const cart = look(shop, "--press", "Add", "--press", "Cart (1)");
+  try {
+    // The start screen hides its title; the cart is reached by adding a product and pressing the cart.
+    expect(first.report.titles["phone-light"]).toBeNull();
+    expect(cart.report.pressed).toEqual(["Add", "Cart (1)"]);
+    for (const view of cart.report.views) expect(cart.report.titles[view]).toBe("Cart");
+    expect(cart.code).toBe(0);
+  } finally {
+    rmSync(first.out, { recursive: true, force: true });
+    rmSync(cart.out, { recursive: true, force: true });
+  }
+});
+
+test("the look says which button it could not find, and stops", () => {
+  const out = mkdtempSync(join(tmpdir(), "vbf-look-missing-"));
+  try {
+    let said = "";
+    let code = 0;
+    try {
+      execFileSync("node", [`${root}scripts/look.mjs`, `${examples}/app-shop.vbf.json`, out, "--press", "Nowhere"], {
+        stdio: "pipe",
+      });
+    } catch (error) {
+      code = (error as { status: number }).status;
+      said = String((error as { stderr?: Buffer }).stderr ?? "");
+    }
+    expect(code).toBe(2);
+    expect(said).toContain('no button "Nowhere"');
+  } finally {
+    rmSync(out, { recursive: true, force: true });
   }
 });

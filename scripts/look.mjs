@@ -2,8 +2,10 @@
 // Looks at a file the way a person would: builds its page, draws it on a phone and a desktop, in light and in dark,
 // saves a picture of each, and reports every word under 4.5 to 1 against what is behind it (3 to 1 when large), every
 // word under 12 pixels and every target under 44 by 44 pixels. It exits with 1 when it finds a problem.
-// Usage: node scripts/look.mjs path/to/app.vbf.json out/ [--page dir/]
-// With --page, it looks at a page already built for the file (by scripts/page.mjs) instead of building one.
+// Usage: node scripts/look.mjs path/to/app.vbf.json out/ [--page dir/] [--press "Words"]...
+// With --page, it looks at a page already built for the file (by scripts/page.mjs) instead of building one. Each
+// --press presses the button with those words, in order, before the pictures, so it looks at another screen the way
+// a person reaches it. The report names the title each view shows.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -15,10 +17,22 @@ import { createRequire } from "node:module";
 // Playwright as a script finds it: in this repository, or where the machine keeps its global packages.
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const [file, out, flag, built] = process.argv.slice(2);
-if (!file || !out || (flag !== undefined && (flag !== "--page" || !built))) {
-  console.error("usage: node scripts/look.mjs <file.vbf.json> <out dir> [--page <built page dir>]");
+const usage = () => {
+  console.error(
+    'usage: node scripts/look.mjs <file.vbf.json> <out dir> [--page <built page dir>] [--press "Words"]...',
+  );
   process.exit(2);
+};
+const [file, out, ...flags] = process.argv.slice(2);
+if (!file || !out) usage();
+let built;
+const presses = [];
+for (let i = 0; i < flags.length; i += 2) {
+  const [flag, value] = [flags[i], flags[i + 1]];
+  if (value === undefined) usage();
+  if (flag === "--page" && built === undefined) built = value;
+  else if (flag === "--press") presses.push(value);
+  else usage();
 }
 const target = resolve(out);
 mkdirSync(target, { recursive: true });
@@ -124,6 +138,9 @@ function measure() {
   return problems.map((p) => ({ ...p, found: Math.round(p.found * 100) / 100 }));
 }
 
+/** A button the script was asked to press is not on the screen. */
+class Missing extends Error {}
+
 const page = built ? resolve(built) : mkdtempSync(join(tmpdir(), "vbf-look-page-"));
 let server;
 let browser;
@@ -146,6 +163,7 @@ try {
   const executablePath = process.env.CHROMIUM_PATH;
   browser = await chromium.launch(executablePath ? { executablePath } : {});
   const problems = [];
+  const titles = {};
   for (const view of views) {
     const context = await browser.newContext({
       viewport: { width: view.width, height: view.height },
@@ -156,13 +174,25 @@ try {
     const tab = await context.newPage();
     await tab.goto(address);
     await tab.locator("#vbf .a2ui-surface, #vbf [class*='a2ui']").first().waitFor({ timeout: 15_000 });
+    for (const words of presses) {
+      const button = tab.getByRole("button", { name: words, exact: true }).first();
+      try {
+        await button.waitFor({ timeout: 5_000 });
+      } catch {
+        throw new Missing(`${view.name}: no button "${words}" to press`);
+      }
+      await button.click();
+      await tab.waitForTimeout(300);
+    }
     await tab.evaluate(() => document.fonts.ready);
     await tab.waitForTimeout(300);
+    const heading = tab.locator("#vbf h1").first();
+    titles[view.name] = (await heading.count()) > 0 ? (await heading.innerText()).trim() : null;
     await tab.screenshot({ path: join(target, `${view.name}.png`), fullPage: true });
     for (const problem of await tab.evaluate(measure)) problems.push({ view: view.name, ...problem });
     await context.close();
   }
-  const report = { views: views.map((view) => view.name), problems };
+  const report = { views: views.map((view) => view.name), pressed: presses, titles, problems };
   writeFileSync(join(target, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
   for (const p of problems) {
     const what = { contrast: "contrast", size: "pixels of type", target: "pixels of target" }[p.problem];
@@ -170,6 +200,10 @@ try {
   }
   console.log(`${problems.length} problems; pictures and report.json in ${target}`);
   process.exitCode = problems.length > 0 ? 1 : 0;
+} catch (error) {
+  if (!(error instanceof Missing)) throw error;
+  console.error(error.message);
+  process.exitCode = 2;
 } finally {
   await browser?.close();
   server?.close();

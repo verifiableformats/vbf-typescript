@@ -56,6 +56,14 @@ npm run look -- path/to/app.vbf.json look/
 names every word under 4.5 to 1 against what is behind it (3 to 1 when large), every word under 12 pixels and every
 target under 44 by 44 pixels. The command exits with 1 when it finds one.
 
+To look at another screen, press the buttons a person would press to reach it, in order:
+
+```sh
+npm run look -- path/to/app.vbf.json look-cart/ --press "Add" --press "Cart (1)"
+```
+
+The report lists what was pressed and the title each view shows; a button that is not there stops the command with 2.
+
 ## Development
 
 ```sh
