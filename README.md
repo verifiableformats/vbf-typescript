@@ -31,7 +31,10 @@ named styles) is written as rules inside the element the file runs in, and each 
 on the element that draws it: the button of a button, the line of a divider, the dialog of a modal. States such as
 `:hover` and `:disabled`, and conditions such as dark mode and screen width, work as they do in CSS. A style that holds
 only while an expression is true, such as the outline of the chosen card, follows the value the runtime keeps for it,
-row by row in a list. Icons use the Material Icons font, bundled with the page.
+row by row in a list. Icons use the Material Icons font, bundled with the page. A file without a design still looks
+finished: a quiet default look, light and dark, built on a few tokens (`--vbf-ground`, `--vbf-surface`, `--vbf-ink`,
+`--vbf-muted`, `--vbf-line`, `--vbf-accent`, `--vbf-on-accent`, `--vbf-radius`, `--vbf-space`, `--vbf-font`,
+`--vbf-shadow`) that a design retunes with its variables.
 
 To share one app as a page, build the runtime with the file beside it:
 

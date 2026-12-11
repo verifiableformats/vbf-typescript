@@ -203,3 +203,27 @@ test("a button's words take the size and weight of its style", async ({ page }) 
   // The screen leaves its title out.
   await expect(page.getByRole("heading", { name: "Big" })).toHaveCount(0);
 });
+
+test("a file without a design looks finished, and a design retunes it through a few tokens", async ({ page }) => {
+  const file = JSON.parse(readFileSync(`${examples}/app-cards.vbf.json`, "utf8"));
+  const open = async (name: string, body: unknown) => {
+    await page.route(
+      (url) => url.pathname === `/files/${name}.vbf.json`,
+      (route) => route.fulfill({ body: JSON.stringify(body), contentType: "application/json" }),
+    );
+    await page.goto(`/?file=/files/${name}.vbf.json`);
+    await expect(page.getByText("Risotto", { exact: true })).toBeVisible();
+  };
+  await open("plain", file);
+  await expect(page.locator("#vbf")).toHaveCSS("background-color", "rgb(247, 247, 244)");
+  const card = page.locator(".a2ui-card").first();
+  await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(card).toHaveCSS("border-top-left-radius", "14px");
+  const pick = page.getByRole("button", { name: "Pick" }).first();
+  await expect(pick).toHaveCSS("background-color", "rgb(47, 84, 235)");
+
+  file.parts.push({ id: "look", kind: "app:Design", variables: { "--vbf-accent": "#c2410c", "--vbf-radius": "4px" } });
+  await open("tuned", file);
+  await expect(page.getByRole("button", { name: "Pick" }).first()).toHaveCSS("background-color", "rgb(194, 65, 12)");
+  await expect(page.locator(".a2ui-card").first()).toHaveCSS("border-top-left-radius", "4px");
+});
