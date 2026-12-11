@@ -28,8 +28,9 @@ role of the file that needs a login, since the file is theirs; the records it sa
 Each part is drawn with its CSS. The file's design (its variables, fonts, keyframes, the style of each kind and the
 named styles) is written as rules inside the element the file runs in, and each part's own declarations become a class
 on the element that draws it: the button of a button, the line of a divider, the dialog of a modal. States such as
-`:hover` and `:disabled`, and conditions such as dark mode and screen width, work as they do in CSS. Icons use the
-Material Icons font, bundled with the page.
+`:hover` and `:disabled`, and conditions such as dark mode and screen width, work as they do in CSS. A style that holds
+only while an expression is true, such as the outline of the chosen card, follows the value the runtime keeps for it,
+row by row in a list. Icons use the Material Icons font, bundled with the page.
 
 To share one app as a page, build the runtime with the file beside it:
 

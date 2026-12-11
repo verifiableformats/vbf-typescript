@@ -143,6 +143,13 @@ test("a list draws a card for each record, filtered, sorted, side by side and em
   // Each card's button acts on its own record.
   await page.getByRole("button", { name: "Pick" }).nth(1).click();
   await expect(page.getByText("Picked d3", { exact: true })).toBeVisible();
+  // Only the chosen card takes the style that holds while it is chosen, and the next choice moves it.
+  const card = (name: string) => page.locator(".a2ui-card").filter({ hasText: name });
+  await expect(card("Tart")).toHaveCSS("outline-style", "solid");
+  await expect(card("Risotto")).toHaveCSS("outline-style", "none");
+  await page.getByRole("button", { name: "Pick" }).first().click();
+  await expect(card("Risotto")).toHaveCSS("outline-style", "solid");
+  await expect(card("Tart")).toHaveCSS("outline-style", "none");
 
   const search = page.getByLabel("Search");
   await search.fill("o");

@@ -30,6 +30,28 @@ describe("the styles of a part", () => {
     expect(css).toBe(`${scope} .${classes[2]}{gap:16px}`);
   });
 
+  it("hold a style only while a condition is true: a class of its own, stronger than the part's other styles", () => {
+    const design = { styles: { chosen: { opacity: 0.5 } } };
+    const { classes, css, conditions } = styleClasses(
+      [
+        { padding: 16 },
+        {
+          when: { "@path": "parts/dish/when/0" },
+          style: { outline: "2px solid red" },
+        },
+        { when: { "@path": "/parts/dish/when/1" }, style: "chosen" },
+      ],
+      scope,
+      design,
+    );
+    expect(classes).toHaveLength(1);
+    expect(conditions.map((condition) => condition.path)).toEqual(["parts/dish/when/0", "/parts/dish/when/1"]);
+    const [outline, chosen] = conditions.map((condition) => condition.name);
+    expect(outline).toMatch(/^vbf-w-[a-z0-9]+$/);
+    expect(css).toContain(`${scope} .${outline}.${outline}{outline:2px solid red}`);
+    expect(css).toContain(`${scope} .${chosen}.${chosen}{opacity:0.5}`);
+  });
+
   it("give the same class to the same block", () => {
     const first = styleClasses([{ color: "red", padding: 4 }], scope);
     const second = styleClasses([{ color: "red", padding: 4 }], scope);
@@ -43,7 +65,10 @@ describe("the styles of a part", () => {
           color: "black",
           ":hover": { color: "green" },
           ":disabled": { opacity: 0.4 },
-          "@media (prefers-color-scheme: dark)": { color: "white", ":hover": { color: "lime" } },
+          "@media (prefers-color-scheme: dark)": {
+            color: "white",
+            ":hover": { color: "lime" },
+          },
         },
       ],
       scope,
@@ -69,11 +94,28 @@ describe("the design", () => {
       "@media (prefers-color-scheme: dark)": { "--leaf": "#5fd39a" },
     },
     app: { backgroundColor: "var(--ground)", padding: 24 },
-    styles: { title: { fontSize: 40 }, "app:Button": { borderRadius: 999, ":active": { scale: 0.97 } } },
-    keyframes: { rise: { from: { opacity: 0 }, "50%": { opacity: 0.5 }, to: { opacity: 1 } } },
+    styles: {
+      title: { fontSize: 40 },
+      "app:Button": { borderRadius: 999, ":active": { scale: 0.97 } },
+    },
+    keyframes: {
+      rise: {
+        from: { opacity: 0 },
+        "50%": { opacity: 0.5 },
+        to: { opacity: 1 },
+      },
+    },
     fonts: [
-      { family: "Fraunces", src: "https://fonts.googleapis.com/css2?family=Fraunces:wght@400;700&display=swap" },
-      { family: "Mine", src: "https://example.com/mine.woff2", weight: "100 900", style: "italic" },
+      {
+        family: "Fraunces",
+        src: "https://fonts.googleapis.com/css2?family=Fraunces:wght@400;700&display=swap",
+      },
+      {
+        family: "Mine",
+        src: "https://example.com/mine.woff2",
+        weight: "100 900",
+        style: "italic",
+      },
       { family: "Bad", src: "http://example.com/bad.woff2" },
     ],
   };

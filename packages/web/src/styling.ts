@@ -5,7 +5,7 @@
  * line of a divider, the dialog of a modal, else the element itself.
  */
 import { A2UI_ELEMENT_CONNECTED_EVENT } from "@a2ui/web_core/universal";
-import { designSheet, styleClasses, type Design, type Style } from "./design";
+import { designSheet, styleClasses, type Condition, type Conditional, type Design, type Style } from "./design";
 
 /** The selector of the element a running file is drawn in. */
 export const SCOPE = "#vbf";
@@ -25,11 +25,21 @@ const FACES: Readonly<Record<string, string>> = {
   "a2ui-basic-text": ".a2ui-text",
 };
 
-/** An element of the basic catalog, with the extensions of its component and of its surface. */
+/** An element of the basic catalog, with the extensions of its component and of its surface, and its data. */
 interface A2uiElement extends HTMLElement {
   readonly extensions?: Readonly<Record<string, unknown>>;
   readonly surfaceExtensions?: Readonly<Record<string, unknown>>;
   readonly updateComplete?: Promise<unknown>;
+  readonly context?: {
+    readonly dataContext?: {
+      readonly path?: string;
+      readonly surface?: {
+        readonly dataModel?: {
+          subscribe(path: string, onChange: (value: unknown) => void): { readonly value: unknown; unsubscribe(): void };
+        };
+      };
+    };
+  };
 }
 
 /** Writes the rules of designs and of parts into the page, each once. */
@@ -75,18 +85,45 @@ class Sheets {
   }
 }
 
+/** The element that draws the part: the button of a button, the line of a divider, else the element itself. */
+function face(element: HTMLElement): HTMLElement {
+  const selector = FACES[element.tagName.toLowerCase()];
+  return (selector && element.querySelector<HTMLElement>(selector)) || element;
+}
+
 /** Gives the classes to the element that draws the part; a modal's dialog gets them each time it opens. */
 function dress(element: HTMLElement, classes: readonly string[]): void {
-  const tag = element.tagName.toLowerCase();
-  if (tag === "a2ui-modal") {
+  if (classes.length === 0) return;
+  if (element.tagName.toLowerCase() === "a2ui-modal") {
     const watch = () => element.querySelector("dialog")?.classList.add(...classes);
-    new MutationObserver(watch).observe(element, { childList: true, subtree: true });
+    new MutationObserver(watch).observe(element, {
+      childList: true,
+      subtree: true,
+    });
     watch();
     return;
   }
-  const face = FACES[tag];
-  const target = (face && element.querySelector<HTMLElement>(face)) || element;
-  target.classList.add(...classes);
+  face(element).classList.add(...classes);
+}
+
+/**
+ * Gives the class of each conditional style to the element that draws the part while the value it reads is `true`,
+ * following the data model: in a row of a list, the path is the row's.
+ */
+function follow(element: A2uiElement, conditions: readonly Condition[]): void {
+  const data = element.context?.dataContext;
+  const model = data?.surface?.dataModel;
+  if (!model) return;
+  for (const { path, name } of conditions) {
+    const base = data.path && data.path !== "/" ? data.path.replace(/\/$/, "") : "";
+    const absolute = path.startsWith("/") ? path : `${base}/${path}`;
+    const subscription = model.subscribe(absolute, (value) => {
+      // An element a list no longer shows stops following.
+      if (!element.isConnected) subscription.unsubscribe();
+      else face(element).classList.toggle(name, value === true);
+    });
+    face(element).classList.toggle(name, subscription.value === true);
+  }
 }
 
 /**
@@ -102,11 +139,12 @@ export function styleParts(document: Document): () => void {
       if (design) sheets.design(design);
       // The column that only says whether a part shows takes no room of its own.
       if (element.extensions?.vbf_visible === true) element.classList.add("vbf-visible");
-      const styles = element.extensions?.vbf_style as Style[] | undefined;
+      const styles = element.extensions?.vbf_style as (Style | Conditional)[] | undefined;
       if (!Array.isArray(styles) || styles.length === 0) return;
-      const { classes, css } = styleClasses(styles, SCOPE);
+      const { classes, css, conditions } = styleClasses(styles, SCOPE, design);
       sheets.part(css);
       dress(element, classes);
+      follow(element, conditions);
     });
   };
   document.addEventListener(A2UI_ELEMENT_CONNECTED_EVENT, connected);

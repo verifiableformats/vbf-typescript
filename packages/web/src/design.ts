@@ -15,6 +15,18 @@ export interface Block {
 /** One style of a part: the name of a style of the design, or declarations. */
 export type Style = string | Block;
 
+/** A style that holds only while a value of the data model is `true`, at a path the runtime binds. */
+export interface Conditional {
+  readonly when: { readonly "@path": string };
+  readonly style: Style;
+}
+
+/** Where a conditional style reads whether it holds, and the class it gives while it does. */
+export interface Condition {
+  readonly path: string;
+  readonly name: string;
+}
+
 /** A font the design loads. */
 export interface Font {
   readonly family: string;
@@ -67,7 +79,12 @@ const UNSAFE = /[{};<>\\]|(url|image-set|expression)\s*\(|@import/i;
 const MEDIA = /^@media \((?:[a-z-]+: [a-z0-9-]+)\)(?: and \((?:[a-z-]+: [a-z0-9-]+)\))*$/;
 const FONT_FILE = /^https:\/\/[^\s"'()]+\.(woff2|woff|ttf|otf)$/;
 const FONT_SHEET = /^https:\/\/fonts\.googleapis\.com\/css2\?[^\s"'()]+$/;
-const FORMATS: Readonly<Record<string, string>> = { woff2: "woff2", woff: "woff", ttf: "truetype", otf: "opentype" };
+const FORMATS: Readonly<Record<string, string>> = {
+  woff2: "woff2",
+  woff: "woff",
+  ttf: "truetype",
+  otf: "opentype",
+};
 
 /** A camelCase property as CSS writes it; a custom property stays as it is. */
 function property(name: string): string {
@@ -129,12 +146,27 @@ function hash(block: Block): string {
   return h.toString(36);
 }
 
-/** The classes of a part's styles, in order, and the rules of its own declarations. */
-export function styleClasses(styles: readonly Style[], scope: string): { classes: string[]; css: string } {
+/**
+ * The classes of a part's styles, in order, and the rules of its own declarations. A style that holds only while a
+ * condition is true gives a condition instead: the path of the value it reads and the class it gives while it holds.
+ */
+export function styleClasses(
+  styles: readonly (Style | Conditional)[],
+  scope: string,
+  design?: Design,
+): { classes: string[]; css: string; conditions: Condition[] } {
   const classes: string[] = [];
+  const conditions: Condition[] = [];
   let css = "";
   for (const style of styles) {
-    if (typeof style === "string") {
+    if (isConditional(style)) {
+      // Doubled, the class outweighs the part's other classes, so the style wins while it holds.
+      const block = typeof style.style === "string" ? design?.styles?.[style.style] : style.style;
+      if (!block) continue;
+      const name = `vbf-w-${hash(block)}`;
+      conditions.push({ path: style.when["@path"], name });
+      css += rules(`${scope} .${name}.${name}`, block);
+    } else if (typeof style === "string") {
       classes.push(styleName(style));
     } else if (typeof style === "object" && style !== null) {
       const name = `vbf-i-${hash(style)}`;
@@ -142,13 +174,26 @@ export function styleClasses(styles: readonly Style[], scope: string): { classes
       css += rules(`${scope} .${name}`, style);
     }
   }
-  return { classes, css };
+  return { classes, css, conditions };
+}
+
+function isConditional(style: Style | Conditional): style is Conditional {
+  return (
+    typeof style === "object" &&
+    style !== null &&
+    typeof style.when === "object" &&
+    style.when !== null &&
+    typeof (style.when as Record<string, unknown>)["@path"] === "string"
+  );
 }
 
 /** A font face, for a font file at an https address. */
 function fontFace(font: Font): string {
   const format = FORMATS[font.src.slice(font.src.lastIndexOf(".") + 1)] ?? "woff2";
-  const parts = [`font-family:${JSON.stringify(font.family)}`, `src:url(${JSON.stringify(font.src)}) format("${format}")`];
+  const parts = [
+    `font-family:${JSON.stringify(font.family)}`,
+    `src:url(${JSON.stringify(font.src)}) format("${format}")`,
+  ];
   if (font.weight && /^[0-9]{3}( [0-9]{3})?$/.test(font.weight)) parts.push(`font-weight:${font.weight}`);
   if (font.style === "italic" || font.style === "normal") parts.push(`font-style:${font.style}`);
   parts.push("font-display:swap");
