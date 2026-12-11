@@ -14,7 +14,7 @@ import type { RecordStore } from "./store";
 interface Props {
   runtime: FileRuntime;
   store: RecordStore;
-  /** The name of the file, which its records are kept under. */
+  /** The name the file's records are kept under ({@link recordsKey}). */
   name: string;
 }
 

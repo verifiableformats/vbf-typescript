@@ -22,8 +22,9 @@ npm run wasm               # builds the runtime from vbf-rust: needs Rust, the w
 npm run dev --workspace packages/web
 ```
 
-Open the page with `?file=<address of a .vbf.json>`, or pick a file on it. The person on the device holds the first
-role of the file that needs a login, since the file is theirs; the records it saves stay in the browser, in IndexedDB.
+Open the page with `?file=<address of a .vbf.json>`, or pick a file on it. The person on the device holds the first role
+of the file that needs a login, since the file is theirs; the records it saves stay in the browser, in IndexedDB. A file
+that comes with other starting records starts from them.
 
 Each part is drawn with its CSS. The file's design (its variables, fonts, keyframes, the style of each kind and the
 named styles) is written as rules inside the element the file runs in, and each part's own declarations become a class

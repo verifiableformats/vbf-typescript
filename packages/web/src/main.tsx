@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { fileAddress } from "./address";
 import { App } from "./app";
 import { localPerson, startRuntime, type FileRuntime } from "./runtime";
-import { openStore, type RecordStore } from "./store";
+import { openStore, recordsKey, type RecordStore } from "./store";
 import { styleParts } from "./styling";
 import "material-icons/iconfont/filled.css";
 import "./style.css";
@@ -33,13 +33,13 @@ function today(): string {
 }
 
 async function run(text: string): Promise<Running> {
-  const file = JSON.parse(text) as { name?: string; roles?: Record<string, { login?: boolean }> };
-  const name = file.name ?? "file";
+  const file = JSON.parse(text) as { name?: string; records?: unknown; roles?: Record<string, { login?: boolean }> };
+  const key = recordsKey(file);
   const store = await openStore();
-  const records = await store.load(name);
+  const records = await store.load(key);
   const runtime = await startRuntime(text, { ...place(), user: localPerson(file), records, today: today() });
-  document.title = name;
-  return { runtime, store, name };
+  document.title = file.name ?? "file";
+  return { runtime, store, name: key };
 }
 
 function Open({ onOpen }: { onOpen: (text: string) => void }) {

@@ -6,6 +6,19 @@ import type { Records } from "./runtime";
 
 const STORE = "records";
 
+/**
+ * The name a file's records are kept under: its name with a digest of the records it starts with. When the file comes
+ * with other starting records, such as products its author added, it starts from them instead of from what was kept.
+ */
+export function recordsKey(file: { readonly name?: string; readonly records?: unknown }): string {
+  const text = JSON.stringify(file.records ?? {});
+  let digest = 0x811c9dc5;
+  for (let index = 0; index < text.length; index += 1) {
+    digest = Math.imul(digest ^ text.charCodeAt(index), 0x01000193) >>> 0;
+  }
+  return `${file.name ?? "file"} ${digest.toString(36)}`;
+}
+
 export interface RecordStore {
   /** The records kept for a file, by its name, or nothing when none were kept. */
   load(file: string): Promise<Records | undefined>;
