@@ -1,9 +1,11 @@
 /**
- * Opens a file in the Verifiable Build Format, from the address in `?file=` or one the person picks, and runs it.
+ * Opens a file in the Verifiable Build Format, from the address in `?file=`, the one served beside the page, or one the
+ * person picks, and runs it.
  */
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
+import { whichFile } from "./open";
 import { localPerson, startRuntime, type FileRuntime } from "./runtime";
 import { openStore, type RecordStore } from "./store";
 import "./style.css";
@@ -64,7 +66,11 @@ function Root({ first }: { first?: Running }) {
 }
 
 async function boot(): Promise<void> {
-  const address = new URLSearchParams(location.search).get("file");
+  // A host that answers every address with its page, as a development server does, serves no file beside it.
+  const address = await whichFile(location.search, async (beside) => {
+    const response = await fetch(beside, { method: "HEAD" });
+    return response.ok && /json/.test(response.headers.get("content-type") ?? "");
+  });
   let first: Running | undefined;
   if (address) {
     const response = await fetch(address);
