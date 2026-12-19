@@ -5,7 +5,7 @@
  * line of a divider, the dialog of a modal, else the element itself.
  */
 import { A2UI_ELEMENT_CONNECTED_EVENT } from "@a2ui/web_core/universal";
-import { designSheet, styleClasses, type Condition, type Conditional, type Design, type Style } from "./design";
+import { designSheet, styleClasses, type Condition, type Conditional, type Design, type Style } from "./css";
 
 /** The selector of the element a running file is drawn in. */
 export const SCOPE = "#vbf";

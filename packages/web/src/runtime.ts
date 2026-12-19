@@ -50,11 +50,18 @@ export interface FileRuntime {
 let ready: Promise<unknown> | undefined;
 
 /**
+ * Loads the runtime's WebAssembly, once: from `wasm` when given, such as in tests, else from the page's server.
+ */
+export function loadRuntime(wasm?: BufferSource): Promise<unknown> {
+  ready ??= init(wasm ? { module_or_path: wasm } : undefined);
+  return ready;
+}
+
+/**
  * Prepares a file to run. Rejects when the file or the options do not read.
  */
 export async function startRuntime(file: string, options: RuntimeOptions): Promise<FileRuntime> {
-  ready ??= init(options.wasm ? { module_or_path: options.wasm } : undefined);
-  await ready;
+  await loadRuntime(options.wasm);
   const { wasm: _, ...rest } = options;
   const runtime = new Runtime(file, JSON.stringify(rest));
   const outcome = (json: string): Outcome => JSON.parse(json) as Outcome;

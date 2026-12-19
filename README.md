@@ -29,9 +29,11 @@ that comes with other starting records starts from them.
 Each part is drawn with its CSS. The file's design (its variables, fonts, keyframes, the style of each kind and the
 named styles) is written as rules inside the element the file runs in, and each part's own declarations become a class
 on the element that draws it: the button of a button, the line of a divider, the dialog of a modal. States such as
-`:hover` and `:disabled`, and conditions such as dark mode and screen width, work as they do in CSS. A style that holds
-only while an expression is true, such as the outline of the chosen card, follows the value the runtime keeps for it,
-row by row in a list. Icons use the Material Icons font, bundled with the page. A file without a design still looks
+`:hover` and `:disabled`, and conditions such as dark mode and screen width, work as they do in CSS. The rules come from
+vbf-rust, the same a site published from the file has: motion plays only for people who have not asked for less, effects
+that follow scrolling only where the browser draws them, and a hover style also shows on keyboard focus. A style that
+holds only while an expression is true, such as the outline of the chosen card, follows the value the runtime keeps for
+it, row by row in a list. Icons use the Material Icons font, bundled with the page. A file without a design still looks
 finished: a quiet default look, light and dark, built on a few tokens (`--vbf-ground`, `--vbf-surface`, `--vbf-ink`,
 `--vbf-muted`, `--vbf-line`, `--vbf-accent`, `--vbf-on-accent`, `--vbf-radius`, `--vbf-space`, `--vbf-font`,
 `--vbf-shadow`, and `--vbf-title-font` for the titles of screens) that a design retunes with its variables.
