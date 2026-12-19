@@ -1,25 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { designSheet, styleClasses, value } from "../src/design";
+import { beforeAll, describe, expect, it } from "vitest";
+import { designSheet, styleClasses } from "../src/css";
+import { loadRuntime } from "../src/runtime";
+import { wasmBytes } from "./fixtures";
 
 const scope = "#vbf";
 
-describe("a value", () => {
-  it("is written as CSS writes it, a number in pixels where the property takes a length", () => {
-    expect(value("padding", 16)).toBe("16px");
-    expect(value("padding", "12px 20px")).toBe("12px 20px");
-    expect(value("opacity", 0.5)).toBe("0.5");
-    expect(value("fontWeight", 700)).toBe("700");
-    expect(value("lineHeight", 1.05)).toBe("1.05");
-    expect(value("--gap", 8)).toBe("8");
-  });
-
-  it("never loads an address nor leaves its declaration", () => {
-    expect(value("background", "url(https://example.com/a.png)")).toBeUndefined();
-    expect(value("background", "URL(x)")).toBeUndefined();
-    expect(value("color", "red; } body { color: blue")).toBeUndefined();
-    expect(value("color", "red</style>")).toBeUndefined();
-    expect(value("fontFamily", "@import 'x'")).toBeUndefined();
-  });
+beforeAll(async () => {
+  await loadRuntime(wasmBytes());
 });
 
 describe("the styles of a part", () => {
@@ -75,9 +62,11 @@ describe("the styles of a part", () => {
     );
     const name = `${scope} .${classes[0]}`;
     expect(css).toContain(`${name}{color:black}`);
-    expect(css).toContain(`${name}:hover{color:green}`);
+    expect(css).toContain(`${name}:hover,${name}:focus-visible,${name}:has(:focus-visible){color:green}`);
     expect(css).toContain(`${name}:is(:disabled,[aria-disabled="true"]),${name}:has(:disabled){opacity:0.4}`);
-    expect(css).toContain(`@media (prefers-color-scheme: dark){${name}{color:white}${name}:hover{color:lime}}`);
+    expect(css).toContain(
+      `@media (prefers-color-scheme: dark){${name}{color:white}${name}:hover,${name}:focus-visible,${name}:has(:focus-visible){color:lime}}`,
+    );
   });
 
   it("leave out a declaration whose value is unsafe and keep the rest", () => {
@@ -138,6 +127,14 @@ describe("the design", () => {
       '@font-face{font-family:"Mine";src:url("https://example.com/mine.woff2") format("woff2");font-weight:100 900;font-style:italic;font-display:swap}',
     );
     expect(css).not.toContain("bad.woff2");
+  });
+
+  it("moves only for people who have not asked for less motion, and follows scrolling only where the browser can", () => {
+    const { css } = styleClasses([{ animation: "rise 300ms ease", ":hover": { scale: 1.02 } }], scope, design);
+    expect(css).toMatch(/^@media \(prefers-reduced-motion: no-preference\)\{.*animation:rise 300ms ease/);
+    const scroll = styleClasses([{ animation: "rise linear", animationTimeline: "view()" }], scope, design).css;
+    expect(scroll).toContain("@supports (animation-timeline: view())");
+    expect(scroll).toContain("animation-fill-mode:backwards");
   });
 
   it("is empty when there is none", () => {
