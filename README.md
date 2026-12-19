@@ -22,15 +22,54 @@ npm run wasm               # builds the runtime from vbf-rust: needs Rust, the w
 npm run dev --workspace packages/web
 ```
 
-Open the page with `?file=<address of a .vbf.json>`, or pick a file on it. The person on the device holds the first
-role of the file that needs a login, since the file is theirs; the records it saves stay in the browser, in IndexedDB.
+Open the page with `?file=<address of a .vbf.json>`, or pick a file on it. The person on the device holds the first role
+of the file that needs a login, since the file is theirs; the records it saves stay in the browser, in IndexedDB. A file
+that comes with other starting records starts from them.
+
+Each part is drawn with its CSS. The file's design (its variables, fonts, keyframes, the style of each kind and the
+named styles) is written as rules inside the element the file runs in, and each part's own declarations become a class
+on the element that draws it: the button of a button, the line of a divider, the dialog of a modal. States such as
+`:hover` and `:disabled`, and conditions such as dark mode and screen width, work as they do in CSS. A style that holds
+only while an expression is true, such as the outline of the chosen card, follows the value the runtime keeps for it,
+row by row in a list. Icons use the Material Icons font, bundled with the page. A file without a design still looks
+finished: a quiet default look, light and dark, built on a few tokens (`--vbf-ground`, `--vbf-surface`, `--vbf-ink`,
+`--vbf-muted`, `--vbf-line`, `--vbf-accent`, `--vbf-on-accent`, `--vbf-radius`, `--vbf-space`, `--vbf-font`,
+`--vbf-shadow`, and `--vbf-title-font` for the titles of screens) that a design retunes with its variables.
+
+To share one app as a page, build the runtime with the file beside it:
+
+```sh
+npm run page -- path/to/app.vbf.json out/
+```
+
+`out/` then holds plain files that open from any folder of any host, with no address to give: the page opens
+`app.vbf.json` beside it. It has no service worker and no install manifest, and where it has no IndexedDB it keeps the
+records while it is open.
+
+To look at an app the way a person would, before giving it:
+
+```sh
+npm run look -- path/to/app.vbf.json look/
+```
+
+`look/` then holds a picture of the app on a phone and on a desktop, in light and in dark, and `report.json`, which
+names every word under 4.5 to 1 against what is behind it (3 to 1 when large), every word under 12 pixels and every
+target under 44 by 44 pixels. The command exits with 1 when it finds one.
+
+To look at another screen, press the buttons a person would press to reach it, in order:
+
+```sh
+npm run look -- path/to/app.vbf.json look-cart/ --press "Add" --press "Cart (1)"
+```
+
+The report lists what was pressed and the title each view shows; a button that is not there stops the command with 2.
 
 ## Development
 
 ```sh
 npm run check   # types
 npm test        # the runtime and the records kept on the device
-npm run e2e     # the content panel, end to end in Chromium
+npm run e2e     # the content panel and a styled app, end to end in Chromium
 npm run build
 ```
 

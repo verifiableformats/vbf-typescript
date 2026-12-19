@@ -1,11 +1,15 @@
 /**
- * Opens a file in the Verifiable Build Format, from the address in `?file=` or one the person picks, and runs it.
+ * Opens a file in the Verifiable Build Format, from the address in `?file=`, the file the page was built with, or one the
+ * person picks, and runs it.
  */
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { fileAddress } from "./address";
 import { App } from "./app";
 import { localPerson, startRuntime, type FileRuntime } from "./runtime";
-import { openStore, type RecordStore } from "./store";
+import { openStore, recordsKey, type RecordStore } from "./store";
+import { styleParts } from "./styling";
+import "material-icons/iconfont/filled.css";
 import "./style.css";
 
 interface Running {
@@ -29,13 +33,13 @@ function today(): string {
 }
 
 async function run(text: string): Promise<Running> {
-  const file = JSON.parse(text) as { name?: string; roles?: Record<string, { login?: boolean }> };
-  const name = file.name ?? "file";
+  const file = JSON.parse(text) as { name?: string; records?: unknown; roles?: Record<string, { login?: boolean }> };
+  const key = recordsKey(file);
   const store = await openStore();
-  const records = await store.load(name);
+  const records = await store.load(key);
   const runtime = await startRuntime(text, { ...place(), user: localPerson(file), records, today: today() });
-  document.title = name;
-  return { runtime, store, name };
+  document.title = file.name ?? "file";
+  return { runtime, store, name: key };
 }
 
 function Open({ onOpen }: { onOpen: (text: string) => void }) {
@@ -64,7 +68,9 @@ function Root({ first }: { first?: Running }) {
 }
 
 async function boot(): Promise<void> {
-  const address = new URLSearchParams(location.search).get("file");
+  styleParts(document);
+  const built = document.querySelector<HTMLMetaElement>('meta[name="vbf-file"]')?.content;
+  const address = fileAddress(location.search, built);
   let first: Running | undefined;
   if (address) {
     const response = await fetch(address);
@@ -75,8 +81,9 @@ async function boot(): Promise<void> {
       <Root first={first} />
     </StrictMode>,
   );
-  if (import.meta.env.PROD && "serviceWorker" in navigator) {
-    void navigator.serviceWorker.register("/sw.js");
+  // A page built for one file has no service worker; a frame may also refuse one.
+  if (import.meta.env.PROD && !built && "serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
   }
 }
 

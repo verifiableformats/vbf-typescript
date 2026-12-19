@@ -1,6 +1,7 @@
 /**
- * Shows a running file: each A2UI surface the runtime sends, drawn with the basic catalog. Events and changes of
- * what a person types go back to the runtime, and the records it changes are kept on the device.
+ * Shows a running file: each A2UI surface the runtime sends, drawn with the basic catalog and the file's CSS
+ * (see `styleParts`). Events and changes of what a person types go back to the runtime, and the records it changes are
+ * kept on the device.
  */
 import { A2uiSurface, MarkdownContext } from "@a2ui/react";
 import { renderMarkdown } from "@a2ui/markdown-it";
@@ -13,7 +14,7 @@ import type { RecordStore } from "./store";
 interface Props {
   runtime: FileRuntime;
   store: RecordStore;
-  /** The name of the file, which its records are kept under. */
+  /** The name the file's records are kept under ({@link recordsKey}). */
   name: string;
 }
 
@@ -83,11 +84,13 @@ export function App({ runtime, store, name }: Props) {
 
   return (
     <MarkdownContext.Provider value={renderMarkdown}>
-      <main>
-        {surfaces.map((surface) => (
-          <A2uiSurface key={surface.id} surface={surface} />
-        ))}
-      </main>
+      <div id="vbf">
+        <main>
+          {surfaces.map((surface) => (
+            <A2uiSurface key={surface.id} surface={surface} />
+          ))}
+        </main>
+      </div>
       {says.length > 0 && (
         <div role="status" className="says">
           {says.map((sentence) => (

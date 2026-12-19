@@ -5,6 +5,172 @@
 body {
   margin: 0;
 }
+/*
+ * The look of a file that says nothing of its own: a few tokens, light and dark, that the A2UI elements read through
+ * their theme variables. A design changes any token with its variables, such as `--vbf-accent`, and the whole app
+ * follows. Everything here has the weight of an id alone, so the rules of a design and of a part always win.
+ */
+:where(#vbf) {
+  --vbf-ground: light-dark(#f7f7f4, #111214);
+  --vbf-surface: light-dark(#ffffff, #1b1c1f);
+  --vbf-ink: light-dark(#1d1d1f, #f2f2f3);
+  --vbf-muted: light-dark(#6b6b70, #a3a3aa);
+  --vbf-line: light-dark(#e6e5df, #2f3034);
+  --vbf-accent: light-dark(#2f54eb, #8ea3ff);
+  --vbf-on-accent: light-dark(#ffffff, #0d1124);
+  --vbf-radius: 14px;
+  --vbf-space: 16px;
+  --vbf-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --vbf-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px rgb(0 0 0 / 0.06);
+  /* `--vbf-title-font`, when a design sets it, is the font of screen titles; else they take `--vbf-font`. */
+
+  --a2ui-color-background: var(--vbf-ground);
+  --a2ui-color-on-background: var(--vbf-ink);
+  --a2ui-color-surface: var(--vbf-surface);
+  --a2ui-color-on-surface: var(--vbf-ink);
+  --a2ui-color-input: var(--vbf-surface);
+  --a2ui-color-on-input: var(--vbf-ink);
+  --a2ui-color-border: var(--vbf-line);
+  --a2ui-color-primary: var(--vbf-accent);
+  --a2ui-color-primary-hover: color-mix(in oklab, var(--vbf-accent) 86%, var(--vbf-ink));
+  --a2ui-color-on-primary: var(--vbf-on-accent);
+  --a2ui-color-secondary: var(--vbf-surface);
+  --a2ui-color-secondary-hover: color-mix(in oklab, var(--vbf-surface) 92%, var(--vbf-ink));
+  --a2ui-color-on-secondary: var(--vbf-ink);
+  --a2ui-text-caption-color: var(--vbf-muted);
+  --a2ui-border-radius: var(--vbf-radius);
+  --a2ui-row-gap: calc(var(--vbf-space) * 0.75);
+  --a2ui-column-gap: calc(var(--vbf-space) * 0.75);
+  --a2ui-list-gap: calc(var(--vbf-space) * 0.75);
+  --a2ui-list-padding: 0;
+  --a2ui-card-padding: calc(var(--vbf-space) * 1.25);
+  --a2ui-card-margin: 0;
+  --a2ui-card-box-shadow: var(--vbf-shadow);
+  --a2ui-card-border: 1px solid var(--vbf-line);
+  --a2ui-button-border-radius: calc(var(--vbf-radius) * 0.7);
+  --a2ui-button-padding: 10px 18px;
+  --a2ui-button-margin: 0;
+  --a2ui-button-font-weight: 600;
+  --a2ui-button-border: 1px solid var(--vbf-line);
+  --a2ui-textfield-border: 1px solid var(--vbf-line);
+  --a2ui-textfield-border-radius: calc(var(--vbf-radius) * 0.7);
+  --a2ui-textfield-padding: 10px 12px;
+  --a2ui-label-font-weight: 600;
+  --a2ui-tabs-border: 1px solid var(--vbf-line);
+  --a2ui-image-border-radius: calc(var(--vbf-radius) * 0.85);
+
+  min-height: 100dvh;
+  background: var(--vbf-ground);
+  color: var(--vbf-ink);
+  accent-color: var(--vbf-accent);
+  font-family: var(--vbf-font);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+/* The title of a screen, in the design's title font when it has one. */
+#vbf :where(.a2ui-text h1) {
+  font-family: var(--vbf-title-font, var(--vbf-font));
+  font-size: clamp(26px, 2.2vw + 14px, 34px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 8px 0 4px;
+}
+/* Labels of fields read as small headings over them. */
+#vbf :where(label) {
+  font-size: 13px;
+  color: var(--vbf-muted);
+}
+/* Fields show where the focus is with a ring of the accent. */
+#vbf :where(input, textarea, select):focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--vbf-accent) 28%, transparent);
+  outline-offset: 0;
+}
+/* Every pressable part and every field is at least 44 by 44 pixels, so a finger finds it. */
+#vbf :where(button, input:not([type="checkbox"], [type="radio"]), select) {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+/* A check box is pressed through its words too: together they make a target of the same height. */
+#vbf :where(label:has(> input[type="checkbox"], > input[type="radio"])) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+}
+/* Buttons press and show their focus. */
+#vbf :where(button) {
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+#vbf :where(button:active:not(:disabled)) {
+  transform: scale(0.98);
+}
+#vbf :where(button:focus-visible) {
+  outline: 3px solid color-mix(in oklab, var(--vbf-accent) 40%, transparent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #vbf :where(button) {
+    transition: none;
+  }
+}
+/* The running file: its design styles this element, and every rule of its parts sits inside it. */
+#vbf {
+  min-height: 100dvh;
+}
+/* Words take the color of what holds them, so the color of a design reaches every text. */
+#vbf .a2ui-text {
+  color: inherit;
+}
+/* A part that may be hidden is laid out as if what holds it were not there, so hiding it leaves no hole. */
+#vbf .vbf-visible {
+  display: contents;
+}
+/* A button's words take its type, so the size and weight of a button's style reach its label. */
+#vbf button .a2ui-text,
+#vbf button .a2ui-text > :is(p, h1, h2, h3, h4, h5, h6) {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  margin: 0;
+}
+/* A button's icon is drawn in the color of its words and sized to them, so it reads on any button. */
+#vbf button {
+  --a2ui-icon-color: currentColor;
+  --a2ui-icon-size: 1.25em;
+}
+/* A button's face follows the button's own direction, so a button set in a column puts its icon above its words, as a
+   tab of a tab bar does; the icon and the words never wrap apart. */
+#vbf button > a2ui-basic-row {
+  flex-direction: inherit;
+  flex-wrap: nowrap;
+  --a2ui-row-gap: 0.35em;
+}
+/* A label kept for assistive technology only, such as a search box's: out of view, still read aloud. */
+#vbf .vbf-label-hidden label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Sliders, checkboxes and choices take the accent color of the design. */
+#vbf :where(input) {
+  accent-color: inherit;
+}
+/* A text with its own style is a box, and the words inside it take its type; its style still wins over both. */
+#vbf :where(.a2ui-text[class*="vbf-"]) {
+  display: block;
+}
+#vbf :where(.a2ui-text[class*="vbf-"]) > :where(p, h1, h2, h3, h4, h5, h6) {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
 main {
   box-sizing: border-box;
   margin: 0 auto;
