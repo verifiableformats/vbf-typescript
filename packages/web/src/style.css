@@ -194,6 +194,19 @@ main {
 .a2ui-button-borderless {
   text-align: start;
 }
+/* A row of a list that is chosen as a whole fills its place in the list. It is drawn inside a button, whose type and
+   color are not for it: its words take those of the list, as in a list that only shows. */
+#vbf :where([role="listitem"] > a2ui-basic-button) {
+  display: block;
+}
+#vbf :where([role="listitem"] > a2ui-basic-button > .a2ui-button-borderless) {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
 /* Children that share a row by weight share its width, whatever their content. */
 a2ui-basic-row > a2ui-basic-column {
   min-width: 0;

@@ -165,6 +165,59 @@ test("a list draws a card for each record, filtered, sorted, side by side and em
   expect(errors).toEqual([]);
 });
 
+test("rows chosen as a whole fill their list, in a column and in a grid", async ({ page }) => {
+  const records = [
+    { id: "s1", name: "Cut" },
+    { id: "s2", name: "Hot towel shave" },
+  ];
+  const file = {
+    $schema: "vbf/0",
+    name: "Barber",
+    uses: ["app@0.1.0"],
+    needs: ["data"],
+    data: { Service: { fields: { name: { type: "string" } }, access: { read: ["anyone"], write: ["anyone"] } } },
+    records: { Service: records },
+    parts: [
+      { id: "look", kind: "app:Design", app: { color: "#10261d", fontFamily: "Georgia, serif" } },
+      { id: "home", kind: "app:Screen", title: "Book", start: true, children: ["rows", "grid", "picked"], state: { picked: { type: "string" } } },
+      ...["rows", "grid"].flatMap((id) => [
+        { id, kind: "app:List", source: "Service", template: `${id}-row`, on_select: { set: "/picked", to: { expr: "item.id" } } },
+        { id: `${id}-row`, kind: "app:Row", children: [`${id}-name`], style: { justifyContent: "space-between", backgroundColor: "#eee" } },
+        { id: `${id}-name`, kind: "app:Text", value: { expr: "item.name" } },
+      ]),
+      { id: "picked", kind: "app:Text", value: { expr: "'Picked ' + state.picked" } },
+    ],
+  };
+  Object.assign(file.parts.find((part) => part.id === "grid")!, {
+    style: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 },
+  });
+  await page.route(
+    (url) => url.pathname === "/files/barber.vbf.json",
+    (route) => route.fulfill({ body: JSON.stringify(file), contentType: "application/json" }),
+  );
+  await page.goto("/?file=/files/barber.vbf.json");
+
+  const [rows, grid] = [page.locator(".a2ui-list").nth(0), page.locator(".a2ui-list").nth(1)];
+  await expect(grid.locator("a2ui-basic-row")).toHaveCount(2);
+  const widths = (list: typeof rows) =>
+    list.evaluate((element) => ({
+      list: element.clientWidth,
+      rows: [...element.querySelectorAll("a2ui-basic-row")].map((row) => Math.round(row.getBoundingClientRect().width)),
+    }));
+  const column = await widths(rows);
+  expect(column.rows).toEqual([column.list, column.list]);
+  const halves = await widths(grid);
+  expect(halves.rows).toEqual([Math.round((halves.list - 10) / 2), Math.round((halves.list - 10) / 2)]);
+  // The button around a row lends it neither its color nor its type.
+  const name = rows.getByText("Cut", { exact: true });
+  await expect(name).toHaveCSS("color", "rgb(16, 38, 29)");
+  await expect(name).toHaveCSS("font-family", "Georgia, serif");
+  await expect(name).toHaveCSS("font-weight", "400");
+  await expect(name).toHaveCSS("font-size", "16px");
+  await grid.locator("a2ui-basic-row").nth(1).click();
+  await expect(page.getByText("Picked s2", { exact: true })).toBeVisible();
+});
+
 test("a part shown on a condition inside a card still reads its card's record", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
