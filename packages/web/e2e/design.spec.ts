@@ -165,6 +165,30 @@ test("a list draws a card for each record, filtered, sorted, side by side and em
   expect(errors).toEqual([]);
 });
 
+test("a padded screen stays as wide as the phone, and its buttons are written in the app's font", async ({ page }) => {
+  const file = {
+    $schema: "vbf/0",
+    name: "Barber",
+    uses: ["app@0.1.0"],
+    parts: [
+      { id: "look", kind: "app:Design", app: { fontFamily: "Georgia, serif" } },
+      { id: "home", kind: "app:Screen", title: "Book", start: true, children: ["go"], style: { padding: "24px 20px" } },
+      { id: "go", kind: "app:Button", label: "Book", style: { width: "100%", padding: "16px 20px" }, on: { go: "home" } },
+    ],
+  };
+  await page.route(
+    (url) => url.pathname === "/files/padded.vbf.json",
+    (route) => route.fulfill({ body: JSON.stringify(file), contentType: "application/json" }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?file=/files/padded.vbf.json");
+
+  const button = page.getByRole("button", { name: "Book" });
+  await expect(button).toHaveCSS("font-family", "Georgia, serif");
+  expect((await button.boundingBox())!.width).toBe(390 - 2 * (16 + 20));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
 test("rows chosen as a whole fill their list, in a column and in a grid", async ({ page }) => {
   const records = [
     { id: "s1", name: "Cut" },

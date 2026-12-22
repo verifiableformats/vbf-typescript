@@ -121,6 +121,14 @@ body {
 #vbf {
   min-height: 100dvh;
 }
+/* The space inside a part is counted in its width, so a padded part as wide as its screen stays in it. */
+:where(#vbf *) {
+  box-sizing: border-box;
+}
+/* Buttons and fields are written in the font of the app, as its words are. */
+#vbf :where(button, input, select, textarea) {
+  font-family: inherit;
+}
 /* Words take the color of what holds them, so the color of a design reaches every text. */
 #vbf .a2ui-text {
   color: inherit;
