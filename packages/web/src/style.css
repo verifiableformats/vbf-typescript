@@ -121,6 +121,14 @@ body {
 #vbf {
   min-height: 100dvh;
 }
+/* The space inside a part is counted in its width, so a padded part as wide as its screen stays in it. */
+:where(#vbf *) {
+  box-sizing: border-box;
+}
+/* Buttons and fields are written in the font of the app, as its words are. */
+#vbf :where(button, input, select, textarea) {
+  font-family: inherit;
+}
 /* Words take the color of what holds them, so the color of a design reaches every text. */
 #vbf .a2ui-text {
   color: inherit;
@@ -175,10 +183,14 @@ main {
   box-sizing: border-box;
   margin: 0 auto;
   max-width: 1100px;
+}
+/* The space around a screen is its own, so its style may take it away and let a part reach the edges. */
+:where(#vbf > main > *) {
   padding: 16px;
 }
 .open {
   max-width: 560px;
+  padding: 16px;
 }
 .says {
   position: fixed;
@@ -193,6 +205,19 @@ main {
 /* A borderless button reads like a link: its words start where the text around it starts. */
 .a2ui-button-borderless {
   text-align: start;
+}
+/* A row of a list that is chosen as a whole fills its place in the list. It is drawn inside a button, whose type and
+   color are not for it: its words take those of the list, as in a list that only shows. */
+#vbf :where([role="listitem"] > a2ui-basic-button) {
+  display: block;
+}
+#vbf :where([role="listitem"] > a2ui-basic-button > .a2ui-button-borderless) {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
 }
 /* Children that share a row by weight share its width, whatever their content. */
 a2ui-basic-row > a2ui-basic-column {
