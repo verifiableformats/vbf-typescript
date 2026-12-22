@@ -185,8 +185,34 @@ test("a padded screen stays as wide as the phone, and its buttons are written in
 
   const button = page.getByRole("button", { name: "Book" });
   await expect(button).toHaveCSS("font-family", "Georgia, serif");
-  expect((await button.boundingBox())!.width).toBe(390 - 2 * (16 + 20));
+  expect((await button.boundingBox())!.width).toBe(390 - 2 * 20);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test("a screen has a space around it, which its style may take away", async ({ page }) => {
+  const file = (style?: object) => ({
+    $schema: "vbf/0",
+    name: "Barber",
+    uses: ["app@0.1.0"],
+    parts: [
+      { id: "home", kind: "app:Screen", title: "Book", start: true, children: ["go"], ...(style && { style }) },
+      { id: "go", kind: "app:Button", label: "Book", style: { width: "100%" }, on: { go: "home" } },
+    ],
+  });
+  await page.route(
+    (url) => url.pathname.startsWith("/files/edge-"),
+    (route) => {
+      const styled = route.request().url().includes("edge-none");
+      return route.fulfill({ body: JSON.stringify(file(styled ? { padding: 0 } : undefined)), contentType: "application/json" });
+    },
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [name, width] of [["edge-plain", 390 - 2 * 16], ["edge-none", 390]] as const) {
+    await page.goto(`/?file=/files/${name}.vbf.json`);
+    const button = page.getByRole("button", { name: "Book" });
+    await expect(button).toBeVisible();
+    expect((await button.boundingBox())!.width).toBe(width);
+  }
 });
 
 test("rows chosen as a whole fill their list, in a column and in a grid", async ({ page }) => {

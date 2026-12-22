@@ -183,10 +183,14 @@ main {
   box-sizing: border-box;
   margin: 0 auto;
   max-width: 1100px;
+}
+/* The space around a screen is its own, so its style may take it away and let a part reach the edges. */
+:where(#vbf > main > *) {
   padding: 16px;
 }
 .open {
   max-width: 560px;
+  padding: 16px;
 }
 .says {
   position: fixed;
