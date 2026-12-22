@@ -7,7 +7,7 @@ import { A2uiSurface, MarkdownContext } from "@a2ui/react";
 import { renderMarkdown } from "@a2ui/markdown-it";
 import { MessageProcessor, type ActionPayload, type ProcessableMessage } from "@a2ui/web_core";
 import { basicCatalog } from "@a2ui/web_core/catalogs/basic/v1";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import type { FileRuntime, Outcome } from "./runtime";
 import type { RecordStore } from "./store";
 
@@ -50,7 +50,8 @@ export function App({ runtime, store, name }: Props) {
     return processor;
   }, [runtime, apply]);
 
-  useEffect(() => {
+  // Before the page is painted, so a file that takes the place of another shows no empty page.
+  useLayoutEffect(() => {
     const sync = () => setSurfaces(Array.from(processor.model.surfacesMap.values()));
     const watching: { unsubscribe(): void }[] = [];
     const created = processor.onSurfaceCreated((surface) => {
