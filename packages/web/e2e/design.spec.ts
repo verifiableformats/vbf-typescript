@@ -456,3 +456,50 @@ test("a file without a design looks finished, and a design retunes it through a 
   await expect(page.getByRole("button", { name: "Pick" }).first()).toHaveCSS("background-color", "rgb(194, 65, 12)");
   await expect(page.locator(".a2ui-card").first()).toHaveCSS("border-top-left-radius", "4px");
 });
+
+test("a file written again takes the place of the one shown, with no empty moment and at the same scroll", async ({ page }) => {
+  const file = (title: string, color: string) => ({
+    $schema: "vbf/0",
+    name: "Barber",
+    uses: ["app@0.1.0"],
+    parts: [
+      { id: "home", kind: "app:Screen", title: "Book", hide_title: true, start: true, children: ["title", "tall"] },
+      { id: "title", kind: "app:Text", text: title, style: { color, position: "sticky", top: 0 } },
+      { id: "tall", kind: "app:Text", text: "Hours", style: { height: 2400 } },
+    ],
+  });
+  await page.route(
+    (url) => url.pathname === "/files/again.vbf.json",
+    (route) => route.fulfill({ body: JSON.stringify(file("First words", "rgb(10, 20, 30)")), contentType: "application/json" }),
+  );
+  await page.goto("/?file=/files/again.vbf.json");
+  await expect(page.getByText("First words")).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 600));
+
+  const seen = await page.evaluate(async (next) => {
+    const frames: { words: string; height: number; scroll: number }[] = [];
+    let watching = true;
+    const watch = () => {
+      const words = (document.querySelector("main")?.textContent ?? "").replace(/\s+/g, " ").trim();
+      frames.push({ words, height: document.documentElement.scrollHeight, scroll: scrollY });
+      if (watching) requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+    await window.vbf!.open(next);
+    await new Promise((done) => setTimeout(done, 300));
+    watching = false;
+    return frames;
+  }, JSON.stringify(file("Second words", "rgb(200, 20, 30)")));
+  expect(seen.length).toBeGreaterThan(3);
+  for (const frame of seen) {
+    expect(frame.words).toMatch(/^(First|Second) words Hours$/);
+    expect(frame.height).toBeGreaterThan(2400);
+    expect(frame.scroll).toBe(600);
+  }
+  await expect(page.getByText("Second words")).toHaveCSS("color", "rgb(200, 20, 30)");
+  await expect(page.getByText("First words")).toHaveCount(0);
+
+  // One that does not read leaves what is shown.
+  expect(await page.evaluate(() => window.vbf!.open("{ half").then(() => "opened", () => "kept"))).toBe("kept");
+  await expect(page.getByText("Second words")).toBeVisible();
+});

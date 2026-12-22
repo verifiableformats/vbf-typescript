@@ -2,7 +2,8 @@
  * Opens a file in the Verifiable Build Format, from the address in `?file=`, the file the page was built with, or one the
  * person picks, and runs it.
  */
-import { StrictMode, useState } from "react";
+import { StrictMode, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { fileAddress } from "./address";
 import { App } from "./app";
@@ -55,32 +56,54 @@ function Open({ onOpen }: { onOpen: (text: string) => void }) {
   );
 }
 
-function Root({ first }: { first?: Running }) {
-  const [running, setRunning] = useState(first);
+function Pick({ onRun }: { onRun: (running: Running) => void }) {
   const [error, setError] = useState<string>();
-  if (running) return <App {...running} />;
   return (
     <>
-      <Open onOpen={(text) => run(text).then(setRunning, (reason: Error) => setError(reason.message))} />
+      <Open onOpen={(text) => run(text).then(onRun, (reason: Error) => setError(reason.message))} />
       {error && <p role="alert" className="says">{error}</p>}
     </>
   );
 }
 
+declare global {
+  interface Window {
+    /** What a page that shows a file as it is written, such as a preview, asks of the runtime. */
+    vbf?: {
+      /**
+       * Runs a file in the place of the one shown: the page stays, with its scroll, and is never empty in between.
+       * Rejects when the file does not read, and leaves what is shown.
+       */
+      open(text: string): Promise<void>;
+    };
+  }
+}
+
 async function boot(): Promise<void> {
   styleParts(document);
+  const root = createRoot(document.getElementById("root")!);
+  const draw = (shown: ReactNode) => flushSync(() => root.render(<StrictMode>{shown}</StrictMode>));
+  let opened = 0;
+  const show = (running: Running) => draw(<App key={(opened += 1)} {...running} />);
+  let asked = 0;
+  window.vbf = {
+    async open(text) {
+      const turn = (asked += 1);
+      const running = await run(text);
+      // One asked for later has taken its place.
+      if (turn !== asked) return;
+      const { scrollX, scrollY } = window;
+      show(running);
+      // The parts are drawn before the next frame, which is when the page is long enough to stand where it stood.
+      requestAnimationFrame(() => scrollTo({ left: scrollX, top: scrollY, behavior: "instant" }));
+    },
+  };
   const built = document.querySelector<HTMLMetaElement>('meta[name="vbf-file"]')?.content;
   const address = fileAddress(location.search, built);
-  let first: Running | undefined;
   if (address) {
     const response = await fetch(address);
-    first = await run(await response.text());
-  }
-  createRoot(document.getElementById("root")!).render(
-    <StrictMode>
-      <Root first={first} />
-    </StrictMode>,
-  );
+    await window.vbf.open(await response.text());
+  } else draw(<Pick onRun={show} />);
   // A page built for one file has no service worker; a frame may also refuse one.
   if (import.meta.env.PROD && !built && "serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js").catch(() => undefined);
